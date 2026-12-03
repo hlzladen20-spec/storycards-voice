@@ -1,4 +1,5 @@
 import { normaliseCards, prioritiseCards, rateCard } from "/cards.js";
+import {fixKnownCardTranslations} from '/card-translation-fixes.js';
 import { setupCardManager } from "/card-manager.js";
 import { createLearningStorage, getActiveCourse, showLanguageSettings } from "/learning-storage.js";
 import { initCloudAccount } from "/cloud-account.js";
@@ -80,6 +81,8 @@ let resumingConversation=false;
 let conversationHealth=null,conversationIssue=null,recoveryContext=null,reconnecting=false;
 let speakingMetrics=null;
 let cards = learningStorage.load("cards", []), queue = [];
+const correctedCards=fixKnownCardTranslations(cards,activeCourse.target);
+if(correctedCards!==cards){learningStorage.save('cards',correctedCards);cards=correctedCards;}
 let answerVisible = false;
 let reviewHistory = [];
 let freePractice = false;
@@ -101,7 +104,7 @@ async function ensureGermanCards() {
       const batch = pending.slice(offset, offset + 15);
       const response = await fetch("/api/flashcards", { method:"POST", signal:AbortSignal.timeout(30000), headers:{"Content-Type":"application/json"}, body:JSON.stringify({ language:activeCourse.target, repairCards:batch.map((card) => ({ back:card.back })), transcript:[{ role:"learner", text:"Repair these cards by translating each target-language back into a complete German front." }] }) });
       const data = await response.json();
-      if (!response.ok || !Array.isArray(data.cards) || data.cards.length !== batch.length || data.cards.some((card) => typeof card.front !== "string" || !card.front.trim())) throw new Error("Die deutschen Aufgaben konnten noch nicht erstellt werden. Bitte versuche es erneut.");
+      if (!response.ok || !Array.isArray(data.cards) || data.cards.length !== batch.length || data.cards.some((card,index) => typeof card.front !== "string" || !card.front.trim() || card.back!==batch[index].back.trim())) throw new Error("Die deutschen Aufgaben konnten noch nicht erstellt werden. Bitte versuche es erneut.");
       batch.forEach((card, index) => { card.front = data.cards[index].front.trim(); card.cueLanguage = "de"; const stored = cards.find((item) => item.id === card.id); if (stored) { stored.front = card.front; stored.cueLanguage = "de"; } });
       saveCards();
     }

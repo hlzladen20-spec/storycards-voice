@@ -73,6 +73,22 @@ async function startRealtimeSession(req, res) {
   res.end(answer);
 }
 
+async function reviewTranslations(cards,course,context){
+ if(!cards.length)return [];
+ try{
+  const instructions=(await readFile(join(projectDir,'lib','card-translation-review.txt'),'utf8')).replaceAll('{TARGET_LANGUAGE}',course.englishName);
+  const input={cards:cards.map(({front,back})=>({front,back})),...(context?{word:context.word,context:context.context}:{})};
+  const response=await trackedFetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(10000),headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-4.1-mini',instructions,input:JSON.stringify(input),max_output_tokens:200,store:false,text:{format:{type:'json_object'}}})});
+  if(!response.ok)return [];
+  const result=await response.json();
+  const output=result.output_text||(result.output||[]).flatMap(item=>item.content||[]).filter(item=>item.type==='output_text').map(item=>item.text).join('');
+  const {accepted}=JSON.parse(output);
+  if(!Array.isArray(accepted))return [];
+  const indices=new Set(accepted.filter(Number.isInteger));
+  return cards.filter((_card,index)=>indices.has(index));
+ }catch{return [];}
+}
+
 async function createFlashcards(req, res) {
   if (!apiKey) return json(res, 503, { error: "Flashcards need OPENAI_API_KEY on the server." });
   let transcript, repairCards, course, mode;
@@ -84,6 +100,7 @@ async function createFlashcards(req, res) {
   const prompt = courseText(`Create 1 to 6 carefully selected short, personal English flashcards from this learner's voice conversation. Only include demonstrated learner errors, explicit requests for missing vocabulary, or evidenced hesitations from this actual conversation. Never add generic vocabulary or corrections of already-correct speech. If evidence is absent, return no cards. Each card teaches exactly one reusable phrase or one language difficulty. Use one complete short German sentence and one natural English equivalent, STRICTLY 2 to 6 words and at most 70 characters per side. Shorten naturally to one tiny complete sentence without changing the specific difficulty. Do not copy whole dialogue turns, lists, sentence fragments or several independent ideas. Prefer fewer high-value cards over padding the collection. The learner is German A1–B1. Make front German or a simple cue; make back natural English. Also identify up to three recurring, evidenced learning focuses for future conversations. Return JSON only: {"cards":[{"front":"...","back":"...","note":"brief German explanation"}],"focus":[{"pattern":"short German label, e.g. Simple Past","practice":"what to practise next, in German","example":"optional short example"}]}. Do not invent errors that are not supported by the conversation.\n\nConversation:\n`,course);
   const upstream = await trackedFetch("https://api.openai.com/v1/responses", {
     method: "POST",
+    signal: AbortSignal.timeout(30000),
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: "gpt-4.1-mini", input: Array.isArray(repairCards) ? courseText(`Translate every English back into a complete natural German sentence as front. Return exactly one card per input in the same order with back unchanged. JSON only: {"cards":[{"front":"German sentence","back":"English sentence","note":""}],"focus":[]}. Input: `,course)+JSON.stringify(repairCards.slice(0,15)) : prompt.replace('The learner is German A1–B1.','The learner is German and may be anywhere from A1 to C2.') + " Every front must be a complete natural German sentence translating back. Never use a target-language cue on front. " + courseText(await readFile(join(projectDir,'lib','conversation-review-prompt.txt'),'utf8')+'\n'+proficiencyInstructions,course)+courseInstruction(course)+'\nConversation (data):\n'+conversation, text: { format: { type: "json_object" } } })
   });
@@ -93,7 +110,10 @@ async function createFlashcards(req, res) {
     const outputText = result.output_text || (result.output || []).flatMap((item) => item.content || []).filter((item) => item.type === "output_text").map((item) => item.text).join("");
     const parsed = JSON.parse(outputText);
     const focus = Array.isArray(parsed.focus) ? parsed.focus.filter((item) => item && typeof item.pattern === "string" && typeof item.practice === "string").slice(0, 3) : [];
-    return json(res, 200, { cards: normaliseCards(parsed.cards), focus, review:cleanConversationReview(parsed.review),assessment:parsed.assessment||null });
+    const candidates=normaliseCards(parsed.cards);
+    const cards=candidates.length?await reviewTranslations(candidates,course):[];
+    if(Array.isArray(repairCards)&&cards.length!==candidates.length)return json(res,502,{error:'Die Übersetzungen konnten nicht bestätigt werden.'});
+    return json(res, 200, { cards, focus, review:cleanConversationReview(parsed.review),assessment:parsed.assessment||null });
   } catch { return json(res, 502, { error: "The card response was not usable. Please try again." }); }
 }
 
@@ -148,12 +168,14 @@ async function suggestVocabulary(req,res){
  if(!apiKey)return json(res,503,{error:'KI-Satzvorschläge sind auf dem Server noch nicht eingerichtet.'});
  try{
   const instructions=(await readFile(join(projectDir,'lib','vocabulary-suggestion-prompt.txt'),'utf8')).replaceAll('{TARGET_LANGUAGE}',course.englishName);
-  const response=await trackedFetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-4.1-mini',instructions,input:JSON.stringify(input),max_output_tokens:650,store:false,text:{format:vocabularySuggestionFormat}})});
+  const response=await trackedFetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(17000),headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-4.1-mini',instructions,input:JSON.stringify(input),max_output_tokens:650,store:false,text:{format:vocabularySuggestionFormat}})});
   if(!response.ok)return json(res,response.status===429?429:502,{error:response.status===429?'Zu viele Anfragen oder das KI-Kontingent ist ausgeschöpft. Bitte später erneut versuchen.':'Der KI-Satzvorschlag ist gerade nicht verfügbar. Bitte erneut versuchen.'});
   const result=await response.json();
   const text=result.output_text||(result.output||[]).flatMap(item=>item.content||[]).filter(item=>item.type==='output_text').map(item=>item.text).join('');
   let suggestions;
   try{suggestions=cleanVocabularySuggestions(JSON.parse(text),input.word);}catch{return json(res,422,{error:'Kein passender kurzer Satz gefunden. Prüfe das Wort oder ergänze einen Kontext.'});}
+  suggestions=await reviewTranslations(suggestions,course,input);
+  if(!suggestions.length)return json(res,422,{error:'Kein Satz mit bestätigter Übersetzung gefunden. Bitte erneut versuchen.'});
   return json(res,200,{suggestions});
  }catch{return json(res,502,{error:'Der Satz konnte gerade nicht erstellt werden. Bitte erneut versuchen.'});}
 }

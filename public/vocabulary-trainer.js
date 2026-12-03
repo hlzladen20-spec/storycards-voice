@@ -14,10 +14,14 @@ import {dailyAmount} from './quick-learning.js';
 import {activateVocabularyCollection,collectionLabel} from './vocabulary-collections.js';
 import {setupVocabularyCoursePicker} from './vocabulary-course-picker.js';
 import {englishVocabularyForm} from './vocabulary-english-form.js';
+import {fixKnownCardTranslations} from './card-translation-fixes.js';
 
 export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChange=()=>{},onDelete=()=>{},getCards=()=>[],getQuickMode=()=>false,exactTarget=false,speech,course=LANGUAGE_COURSES.en}) {
  const coach=()=>speech?.name?.()||'Emma';
- const trainerState=value=>({...personalVocabulary(value||initialVocabulary()),...(exactTarget?{fillDailyLimit:true}:{})});
+ const trainerState=value=>{
+  const saved=personalVocabulary(value||initialVocabulary());
+  return {...saved,words:fixKnownCardTranslations(saved.words,course.target),...(exactTarget?{fillDailyLimit:true}:{})};
+ };
  let state=trainerState(storage.load('vocabulary',null)),answerCard=null,lastTick=Date.now(),deleting=false,spokenId=null,coursePicker=null,managementLimit=100;
  let sentenceController=null,sentenceTimer=null,pageSuspended=false;
  const sentenceRetries=new Map();
