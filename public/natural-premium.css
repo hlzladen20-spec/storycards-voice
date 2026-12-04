@@ -1,0 +1,357 @@
+:root {
+  --paper: #f5f2ea;
+  --surface: #fffdf8;
+  --ink: #153630;
+  --muted: #50665d;
+  --petrol: #10584a;
+  --petrol-dark: #0c4038;
+  --sage: #e7eee1;
+  --line: #dedfd3;
+  --radius: 16px;
+  --shadow: 0 2px 6px #173a3010;
+  font-family: Inter, "Segoe UI Variable Text", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body { background: var(--paper); }
+button { font-weight: 630; }
+h1, h2, h3 { letter-spacing: -.025em; font-weight: 690; }
+strong { font-weight: 660; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #227a61; outline-offset: 3px; }
+.primary { background: var(--petrol); box-shadow: var(--shadow); }
+.primary:hover { background: var(--petrol-dark); }
+.secondary { background: #e9ebe3; }
+.ui-icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Primary navigation */
+.app:has(.bottom-nav) { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+.app .bottom-nav, .app .home-screen > .bottom-nav {
+  gap: 2px;
+  z-index: 50;
+  padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0px));
+  background: #fffdf8f5;
+  border-color: var(--line);
+  box-shadow: 0 -2px 10px #173a3008;
+}
+.app .bottom-nav button, .app .home-screen > .bottom-nav button {
+  gap: 3px;
+  min-height: 48px;
+  padding: 3px 4px;
+  color: var(--muted);
+  border-radius: 12px;
+  font-weight: 500;
+}
+.app .bottom-nav button small { font-size: .68rem; }
+.app .bottom-nav button svg { width: 21px; height: 21px; }
+.app .bottom-nav button.active { color: var(--petrol-dark); font-weight: 670; }
+.app .bottom-nav button.active svg {
+  box-sizing: content-box;
+  padding: 3px 10px;
+  margin: -3px -10px;
+  background: var(--sage);
+  border-radius: 999px;
+}
+.app .bottom-nav button.active::after { content: none; }
+
+/* Home */
+.app .home-screen { background: var(--paper); border-radius: 0; padding-bottom: 16px; }
+.app .home-scenery {
+  min-height: 0;
+  padding: 16px 16px 12px;
+  background:
+    linear-gradient(180deg,#f8f2e4ae 0%,#f8f2e426 32%,#f5f2ea92 52%,var(--paper) 86%),
+    url('/home-mountains.png') center 35% / cover no-repeat;
+}
+.app .home-brand {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr);
+  gap: 3px 9px;
+  justify-items: start;
+  align-items: center;
+  max-width: 270px;
+  width: fit-content;
+  padding: 7px 10px 7px 7px;
+  border-radius: 14px;
+  background: #fffdf2e8;
+}
+.app .home-brand img { width: 44px; height: 44px; border-radius: 10px; grid-row: span 2; }
+.app .home-brand h1 { font-size: clamp(1.05rem,4.7vw,1.35rem); line-height: 1.1; margin: 0; }
+.app .home-course-label {
+  position: static;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: .7rem;
+  font-weight: 550;
+}
+.home-greeting {
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px 0 10px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #133b32ec;
+  color: white;
+  font-size: clamp(1rem, 5vw, 1.3rem);
+  line-height: 1.3;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.app .home-card {
+  padding: 15px;
+  border: 1px solid #e3e3d6;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.app .home-plan-heading { grid-template-columns: minmax(0,1fr) 80px; gap: 8px; }
+.app .home-card .home-plan-title .home-today { margin-bottom: 4px; font-size: .76rem; font-weight: 580; }
+.app .home-card .home-plan-title h2 { font-size: clamp(1.43rem,6.6vw,2rem); white-space: normal; }
+.app .home-card .home-countdown { width: 74px; height: 74px; padding: 4px; box-shadow: none; }
+.app .home-card .home-countdown strong { font-size: 1.1rem; }
+.app .home-card .home-countdown small { font-size: .62rem; }
+.app .home-card .home-speaking-label { font-weight: 580; }
+.app .home-card > .home-plan-details { margin-top: 8px; }
+.app .home-card .primary {
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 12px;
+  min-height: 44px;
+  margin-top: 12px;
+  border-radius: 12px;
+  box-shadow: none;
+  background: var(--petrol);
+}
+.app .home-card .primary > span { flex: 0 1 auto; font-size: inherit; line-height: 1.25; }
+.app .home-card .primary .ui-icon { width: 19px; height: 19px; }
+.app .home-card .quick-learning { margin-top: 12px; padding-top: 10px; }
+.app .home-progress { margin-bottom: 13px; padding: 12px 9px 9px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); box-shadow: none; }
+.app .home-progress-heading { padding: 0 3px; margin-bottom: 8px; }
+.app .home-progress-heading button { min-height: 34px; }
+.app .home-progress-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.12fr) repeat(2,minmax(0,1fr)); gap: 4px; }
+.app .home-progress-grid > :is(div,button) {
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2f1e9;
+}
+.app .home-progress-grid > .home-streak { background: #f5ead9; }
+.app .home-progress-grid > .home-learning-points { background: var(--sage); }
+.app .home-progress-grid .ui-icon { width: 17px; height: 17px; color: var(--petrol); }
+.app .home-progress-grid > .home-streak .ui-icon { color: #825223; }
+.app .home-progress-grid strong { font-size: .92rem; font-variant-numeric: tabular-nums; }
+.app .home-progress-grid > .home-streak strong { font-size: clamp(1rem,3.8vw,1.22rem); }
+.app .home-progress-grid small { font-size: .67rem; line-height: 1.2; }
+.app .mode-grid { gap: 7px; }
+.app .mode-tile {
+  min-height: 53px;
+  padding: 8px;
+  grid-template-columns: 34px minmax(0,1fr);
+  gap: 8px;
+  align-content: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+.app .mode-tile > span, .app .home-tip > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  grid-row: auto;
+  background: #e9eee4;
+  color: var(--petrol);
+  border-radius: 9px;
+  flex: none;
+}
+.app .mode-tile .ui-icon { width: 19px; height: 19px; }
+.app .mode-tile strong { font-size: .8rem; line-height: 1.3; }
+.app .mode-tile.active { background: var(--sage); border-color: #42806a; }
+.app .mode-tile.active > span { background: #d9e7d9; }
+.app .home-mode-hint { margin-top: 7px; color: var(--muted); font-size: .78rem; }
+.app .home-tip { align-items: flex-start; margin-top: 13px; padding: 12px; border-radius: var(--radius); background: var(--sage); }
+.app .streak-rewards { padding: 14px; border: 1px solid #c8d8c6; border-radius: var(--radius); background: var(--sage); box-shadow: none; }
+.app .streak-rewards > progress { height: 7px; accent-color: var(--petrol); background: #d3ddce; }
+.app .streak-rewards > progress::-webkit-progress-bar { background: #d3ddce; }
+.app .streak-rewards > progress::-webkit-progress-value { background: var(--petrol); }
+
+/* Cards, profile and progress */
+.app > header { padding-bottom: 8px; }
+.app > header .eyebrow { color: var(--muted); letter-spacing: .025em; font-weight: 600; }
+.app > header h1 { font-size: 1.35rem; }
+.app:has(#statistics:not(.hidden),#summary:not(.hidden)) > header { display: none; }
+.app :is(.card-choice,.card-library,.profile-screen,.statistics-screen) {
+  margin-top: 4px;
+  padding: 12px 6px 16px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app .card-choice .eyebrow { display: none; }
+.app .card-choice h2 { margin: 2px 0 6px; font-size: 1.5rem; }
+.app .card-choice-intro { margin: 0 0 13px; color: var(--muted); font-size: .83rem; }
+.app #vocabularyChoiceButton { background: var(--sage); border-color: #ccd9c9; }
+.app :is(.card-choice-option,.vocab-create-open,.word-course-entry,.word-topic-card,.library-entry) {
+  border-radius: 13px;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.app .word-course-entry { padding: 10px 11px; background: var(--surface); }
+.app .word-course-button { min-height: 44px; padding: 5px 0; }
+.app .word-course-entry progress, .app .profile-learning-path progress {
+  height: 6px;
+  border: 0;
+  border-radius: 5px;
+  accent-color: var(--petrol);
+  background: var(--sage);
+}
+.app .word-course-entry progress::-webkit-progress-bar { background: var(--sage); border-radius: 5px; }
+.app .word-course-entry progress::-webkit-progress-value { background: var(--petrol); border-radius: 5px; }
+.app .vocabulary-trainer .vocab-word { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.app .vocabulary-trainer .vocab-word h3 { font-weight: 660; }
+.app .vocab-ratings button { border-radius: 11px; }
+.app :is(.profile-topbar,.statistics-topbar,.profile-subpage-heading) { margin-bottom: 12px; }
+.app :is(.profile-topbar,.statistics-topbar,.profile-subpage-heading) :is(h2,h3) { font-size: 1.28rem; }
+.app .profile-root-menu { gap: 7px; }
+.app .profile-menu-entry {
+  grid-template-columns: 36px minmax(0,1fr) 12px;
+  grid-template-areas: "icon label arrow" "icon detail arrow";
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 61px;
+  padding: 9px 12px;
+  border-color: var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: none;
+}
+.app .profile-menu-entry strong { grid-area: label; align-self: end; font-size: .93rem; }
+.app .profile-menu-entry small { grid-area: detail; align-self: start; color: var(--muted); font-size: .75rem; }
+.app .profile-menu-entry > span { position: static; grid-area: arrow; font-size: 1.25rem; }
+.app .profile-menu-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--petrol);
+  background: var(--sage);
+}
+.app .profile-admin-entry { margin-top: 6px; }
+.app .profile-overview {
+  margin: 0 0 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.app .profile-organized > .profile-overview {
+  background: linear-gradient(90deg,#fffcf3 30%,#fffcf3ad 62%,#fffcf336),
+    url('/home-mountains.png') 62% 43% / cover;
+}
+.app .profile-organized > .profile-overview h3 { margin: 5px 0 10px; width: min(185px,100%); font-size: 1.35rem; }
+.app .profile-plan-grid > div { background: #fffdf5e8; border-color: #ebe8da; }
+.app .profile-page-content > .profile-card { margin: 8px 0; border-color: var(--line); box-shadow: none; }
+.app .learning-plan-options { gap: 7px; margin: 12px 0; }
+.app .learning-plan-options button { min-height: 46px; padding: 10px 13px; font-weight: 610; border-color: var(--line); }
+.app .learning-plan-options button[aria-pressed=true] { border: 1px solid #42806a; background: var(--sage); }
+.app .learning-plan-preview { border: 0; background: var(--sage); padding: 12px; }
+.app .profile-learning-path {
+  margin-top: 6px;
+  border-color: var(--line);
+  background: linear-gradient(180deg,#fffcf2aa 0%,var(--surface) 140px),
+    url('/home-mountains.png') center top / 100% auto no-repeat;
+}
+.app .learning-path { gap: 6px; }
+.app .learning-path li { max-height: 48px; border-radius: 12px; aspect-ratio: auto; min-height: 35px; }
+.app .learning-path li.current { background: var(--petrol); border: 0; box-shadow: none; }
+.app .statistics-overview h3 { margin: 0 0 11px; font-size: 1.02rem; }
+.app .statistics-overview .stat-grid { gap: 6px; }
+.app .statistics-overview .stat-grid > div {
+  padding: 8px;
+  grid-template-columns: 24px minmax(0,1fr);
+  border-color: transparent;
+  border-radius: 11px;
+  background: #f0f1e9;
+}
+.app .statistics-overview .stat-grid .ui-icon { width: 19px; height: 19px; color: var(--petrol); }
+.app .statistics-overview .stat-grid strong { font-size: 1.16rem; font-variant-numeric: tabular-nums; }
+.app .statistics-overview .stat-grid small { font-size: .7rem; }
+.app .learning-week { margin-top: 13px; padding-top: 11px; }
+.app .learning-week-days { gap: 3px; margin: 8px 0; }
+.app .learning-week-day { padding: 6px 1px; gap: 2px; border-radius: 8px; }
+.app .learning-week-day[aria-current=date] { outline: 1px solid var(--petrol); }
+.app .learning-week-note { font-size: .69rem !important; color: var(--muted); }
+.app .learning-week-note .ui-icon { width: 13px; height: 13px; }
+.app :is(.statistics-section,.learning-quality,.quality-next) { border-color: var(--line); border-radius: var(--radius); box-shadow: none; }
+.app .learning-quality { padding: 13px; margin: 11px 0; }
+.app .profile-settings-group > summary { padding-top: 12px; padding-bottom: 12px; }
+
+/* Conversation, topic picker and recap */
+.app .conversation-screen, .app .summary-screen {
+  margin-top: 5px;
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.app .conversation-screen .message.coach > span { background: #eeeee7; }
+.app .conversation-screen .message.learner { background: #e1eee3; }
+.app .conversation-screen .mic-state { border-color: var(--line); box-shadow: none; }
+.app .conversation-screen .mic-dot { background: var(--petrol); box-shadow: none; }
+.app .conversation-actions .round-action .ui-icon { width: 21px; height: 21px; }
+.app-dialog .app-choice-icon { color: var(--petrol); }
+.app-dialog .app-dialog-option { border-color: var(--line); border-radius: 11px; }
+.app-dialog .app-dialog-option[aria-pressed=true] { background: var(--sage); }
+.app .summary-screen { padding: 15px; }
+.app .summary-screen .celebration {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  margin: 16px auto 10px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--petrol);
+}
+.app .summary-screen .celebration .ui-icon { width: 29px; height: 29px; }
+.app .summary-reward { padding: 12px; background: var(--sage); border: 0; border-radius: 12px; }
+.app .summary-focus-card { border-radius: 12px; }
+.app .summary-focus-card strong .ui-icon, #continueButton .ui-icon { width: 17px; height: 17px; }
+.app .summary-metrics { gap: 6px; margin: 12px 0; }
+.app .summary-metrics > button { border-radius: 11px; box-shadow: none; background: var(--surface); border-color: var(--line); }
+.app .summary-metrics .ui-icon { width: 17px; height: 17px; color: var(--petrol); }
+.app .summary-metrics > button[aria-expanded=true] { background: var(--sage); }
+.app .summary-screen .primary { box-shadow: none; }
+
+@media (min-width: 520px) {
+  .app .home-scenery { padding-inline: 25px; }
+  .app .home-card { padding: 18px; }
+  .app .home-greeting { margin-top: 36px; }
+  .app :is(.card-choice,.card-library,.profile-screen,.statistics-screen) { padding-inline: 10px; }
+}
+
+@media (max-width: 345px) {
+  .app .home-scenery { padding-inline: 12px; }
+  .app .home-card { padding: 12px; }
+  .app .home-plan-heading { grid-template-columns: minmax(0,1fr) 70px; }
+  .app .home-card .home-countdown { width: 66px; height: 66px; }
+  .app .home-progress-grid small { font-size: .62rem; }
+}

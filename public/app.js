@@ -49,7 +49,8 @@ import {pruneSentenceLesson,setupSentenceCardDeletion} from '/sentence-card-dele
 import {APP_FEATURES,applyFeatureVisibility} from '/app-features.js';
 import {todayLearningOverview,renderHomeLearning} from '/home-learning.js';
 import {quickToday,quickCardPlan,setupQuickLearning} from '/quick-learning.js';
-import {learnerGreetingInstructions} from '/learner-name.js';
+import {learnerFirstName,learnerGreetingInstructions} from '/learner-name.js';
+import {interfaceIcon} from '/interface-icons.js';
 const bootNotice = document.querySelector('.account-startup');
 applyFeatureVisibility();
 const account = await initCloudAccount(localStorage);
@@ -63,6 +64,12 @@ const englishCheckInstructions=courseText(baseCheckInstructions+adaptiveCheckIns
 const englishCheckGreeting=checkGreeting(activeCourse);
 document.documentElement.dataset.learningLanguage=activeCourse.target;
 applyCourseLabels(document,activeCourse);
+function refreshHomeGreeting(){
+ const name=learnerFirstName(account.user);
+ document.getElementById('homeGreeting').textContent=name?'Hallo, '+name:'Willkommen zurück';
+}
+refreshHomeGreeting();
+document.addEventListener('storycards-learner-name-changed',refreshHomeGreeting);
 const learningStorage = createLearningStorage(appStorage, activeCourse.target, activeCourse.source);
 
 const $ = (id) => document.getElementById(id);
@@ -449,7 +456,9 @@ function selectConversationMode(value,persist=true) {
  if(persist){learningProfile={...learningProfile,conversationMode:$("conversationMode").value};learningStorage.save("profile",learningProfile);}
  sendCoachInstructions();
 }
-function setPauseLabel(paused) { pauseButton.innerHTML = paused ? "<span>▶</span><small>Fortsetzen</small>" : "<span>Ⅱ</span><small>Pause</small>"; }
+function setPauseLabel(paused) {
+ pauseButton.innerHTML='<span aria-hidden="true">'+interfaceIcon(paused?'play':'pause')+'</span><small>'+(paused?'Fortsetzen':'Pause')+'</small>';
+}
 function setFinishLabel() { finishButton.classList.remove("creating-cards"); finishButton.removeAttribute("aria-busy"); finishButton.innerHTML = "<span>×</span><small>Gespräch beenden</small>"; }
 function setFinishBusy(busy) {
   if (!busy) { setFinishLabel(); return; }
@@ -683,7 +692,12 @@ function togglePause() {
 }
 
 function hasActiveConversation() { return Boolean(stream?.getAudioTracks().some((track) => track.readyState === "live") && pc && pc.connectionState !== "closed" && !finishButton.disabled); }
-function syncConversationClocks() { refreshHomeLearning();const button = $("homeStartButton"); if (hasActiveConversation()) button.innerHTML = '🎙 Gespräch fortsetzen <span>›</span>'; else button.innerHTML = remainingSpeakingSeconds(learningStats,dailySpeakingMinutes) ? '🎙 Gespräch starten <span>›</span>' : '✓ Sprechziel geschafft · weiterreden <span>›</span>'; }
+function syncConversationClocks() {
+ refreshHomeLearning();
+ const active=hasActiveConversation(),remaining=remainingSpeakingSeconds(learningStats,dailySpeakingMinutes);
+ const label=active?'Gespräch fortsetzen':remaining?'Gespräch starten':'Sprechziel geschafft · weiterreden';
+ $("homeStartButton").innerHTML=interfaceIcon(!active&&!remaining?'check':'play')+'<span>'+label+'</span>';
+}
 new MutationObserver(syncConversationClocks).observe($("timerText"), { childList:true });
 new MutationObserver(() => {
   if (!hasActiveConversation()) return;
@@ -795,7 +809,7 @@ function showCardChoice() {
   document.body.classList.remove("in-conversation");
   for (const id of ["home","practice","summary","cards","statistics","profile","vocabulary","cardLibrary"]) $(id)?.classList.add("hidden");
   $("cardChoice").classList.remove("hidden");
-  if(!APP_FEATURES.sentencePractice){applyFeatureVisibility();$('cardChoice').querySelector('h2').textContent='Deine Vokabeln';$('choiceIntro').textContent=coachUi('Deine Vokabeln: persönliche Sätze oder Wortschatz nach Themen.');document.dispatchEvent?.(new Event('storycards-card-choice-opened'));return;}
+  if(!APP_FEATURES.sentencePractice){applyFeatureVisibility();$('cardChoice').querySelector('h2').textContent='Deine Vokabeln';$('choiceIntro').textContent=coachUi('Persönliche Sätze und Wortschatz nach Themen.');document.dispatchEvent?.(new Event('storycards-card-choice-opened'));return;}
   const plan=prepareDailyLesson();
   const remaining=lessonQueue(cards,plan).length;
   $("dailyPracticeButton").disabled=remaining===0;
@@ -833,7 +847,7 @@ function showReview(includeAll = false) { $('cardLibrary')?.classList.add('hidde
   repairFailed=false;delete $("card").dataset.finished;renderCard();
 }
 function fillInsightList(id, items, kind) { const list = $(id); list.replaceChildren(); items.forEach((item) => { const row = document.createElement("li"); row.textContent = item; row.className = kind; list.append(row); }); }
-function showStatistics() { proficiencyUI?.renderCharts(); $('cardLibrary')?.classList.add('hidden'); renderLearningWeek($("statistics"),learningStats); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("profile").classList.add("hidden"); $("statistics").classList.remove("hidden"); const known = renderLearnedStatistics($("statistics"),cards,learningStorage.load("vocabulary",{words:[]}),activeCourse).cards; const focus = cleanFocus(learningProfile.focus); $("statConversations").textContent = Number(learningStats.conversations || 0); $("statMinutes").textContent = Number(learningStats.minutes || 0); $("statCards").textContent = known; $("statStreak").textContent = `${learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays)} Tage`; const strengths = []; if (Number(learningStats.conversations || 0)) strengths.push("Regelmäßig sprechen"); if (known) strengths.push("Karten wiederholen"); if (cards.length) strengths.push("Eigene Sätze lernen"); fillInsightList("strengthList", strengths.length ? strengths : ["Dein erster Schritt ist gemacht"], "strength"); fillInsightList("workList", focus.length ? focus.map((item) => item.pattern) : ["Freies Sprechen", "Neue Wörter festigen"], "work"); }
+function showStatistics() { proficiencyUI?.renderCharts(); $('cardLibrary')?.classList.add('hidden'); renderLearningWeek($("statistics"),learningStats); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("profile").classList.add("hidden"); $("statistics").classList.remove("hidden"); const known = renderLearnedStatistics($("statistics"),cards,learningStorage.load("vocabulary",{words:[]}),activeCourse).cards; const focus = cleanFocus(learningProfile.focus); $("statConversations").textContent = Number(learningStats.conversations || 0); $("statMinutes").textContent = Number(learningStats.minutes || 0); $("statCards").textContent = known; const streak=learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays); $("statStreak").textContent=streak+(streak===1?" Tag":" Tage"); const strengths = []; if (Number(learningStats.conversations || 0)) strengths.push("Regelmäßig sprechen"); if (known) strengths.push("Karten wiederholen"); if (cards.length) strengths.push("Eigene Sätze lernen"); fillInsightList("strengthList", strengths.length ? strengths : ["Dein erster Schritt ist gemacht"], "strength"); fillInsightList("workList", focus.length ? focus.map((item) => item.pattern) : ["Freies Sprechen", "Neue Wörter festigen"], "work"); }
 function showProfile() { if(hasActiveConversation()&&!isPaused&&!timeExpired)togglePause(); $('cardLibrary')?.classList.add('hidden'); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("statistics").classList.add("hidden"); $("profile").classList.remove("hidden"); }
 function renderCard() {
   cardSpeech.stop();
@@ -910,7 +924,11 @@ setupProfileLayout({profile:$('profile'),getCoachName:currentCoachName,exactVoca
 $('saveProfileButton').textContent='Lernziele speichern';
 streakRewardsUI=setupStreakRewardsUI({
  host:document.querySelector('.home-progress'),pointsHost:document.querySelector('.home-learning-points'),getStats:()=>learningStats,
- rescueHost:$('statistics').querySelector('.statistics-overview'),onRescue:()=>{renderLearningWeek($('statistics'),learningStats);$('statStreak').textContent=`${learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays)} Tage`;},
+ rescueHost:$('statistics').querySelector('.statistics-overview'),onRescue:()=>{
+  renderLearningWeek($('statistics'),learningStats);
+  const streak=learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays);
+  $('statStreak').textContent=streak+(streak===1?' Tag':' Tage');
+ },
  getProgress:()=>dailyLearningGoals({sentencePractice:APP_FEATURES.sentencePractice,stats:learningStats,minutes:dailySpeakingMinutes,lesson:prepareDailyLesson(),vocabulary:learningStorage.load('vocabulary',{})}),
  onLearn:()=>{const goal=dailyLearningGoals({sentencePractice:APP_FEATURES.sentencePractice,stats:learningStats,minutes:dailySpeakingMinutes,lesson:prepareDailyLesson(),vocabulary:learningStorage.load('vocabulary',{})});const next=goal.rows.find(row=>!row.done);if(next?.id==='speaking'){$('homeStartButton').click();}else if(next?.id==='cards'){showReview();}else if(next?.id==='vocabulary'){$('vocabularyChoiceButton').click();}else showCardChoice();},
  saveStats:next=>{learningStorage.save('stats',next);learningStats=next;updateHomeProgress();},

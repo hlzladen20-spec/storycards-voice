@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/home.css" />
     <link rel="stylesheet" href="/streak-rewards.css" />
-    <link rel="stylesheet" href="/navigation.css?v=20261025-fixed-menu" />
+    <link rel="stylesheet" href="/navigation.css" />
     <link rel="stylesheet" href="/conversation-controls.css" />
     <link rel="stylesheet" href="/word-translation.css" />
     <link rel="stylesheet" href="/cards-design.css" />
@@ -37,7 +37,8 @@
       .practice-intro{margin-top:12px;text-align:center;color:#58716a;font-size:.95rem}
       .voice-feedback{padding:12px 14px;border-radius:14px;background:#eef7f2;color:#153934;line-height:1.4;white-space:pre-line}.voice-feedback.close{background:#fff3d8}.voice-feedback.incorrect{background:#fdebea}
     </style>
-  <link rel="stylesheet" href="/language-courses.css">
+    <link rel="stylesheet" href="/language-courses.css" />
+    <link rel="stylesheet" href="/natural-premium.css" />
 </head>
   <body class="account-locked">
     <div class="account-startup" role="status" aria-live="polite"><div class="startup-logo" aria-hidden="true"><img src="/icon-192.png" alt=""></div><strong>StoryCards Voice</strong><span>Dein Lernstand wird geladen …</span></div>
@@ -45,23 +46,24 @@
       <header><div><p class="eyebrow">ENGLISCH</p><h1>StoryCards Voice</h1></div><div class="header-actions"><button id="installButton" class="ghost hidden">App installieren</button></div></header>
       <section id="home" class="home-screen">
         <div class="home-scenery">
-          <div class="home-brand"><img src="/icon-192.png" alt="StoryCards Voice Logo"><h1>StoryCards<br>Voice</h1></div>
-          <div class="home-card"><div class="home-plan-heading"><div class="home-plan-title"><p class="home-today">Dein Lernplan heute · ca.</p><h2>10 Minuten</h2></div><div class="home-speaking-progress" data-complete="false"><span class="home-speaking-label">Sprechziel</span><div class="home-countdown" role="progressbar" aria-label="Dein Sprechziel heute" aria-valuemin="0" aria-valuemax="600" aria-valuenow="0"><div class="home-countdown-inner"><strong>00:00</strong><small>von 10 Min.</small></div><span class="home-speaking-check" aria-label="Sprechziel erreicht" hidden>✓</span></div></div></div><p class="home-plan-details">10 Min. mit Emma</p><button id="homeStartButton" class="primary">🎙 Gespräch starten <span>›</span></button></div>
+          <div class="home-brand"><img src="/icon-192.png" alt=""><h1>StoryCards Voice</h1></div>
+          <p id="homeGreeting" class="home-greeting">Willkommen zurück</p>
+          <div class="home-card"><div class="home-plan-heading"><div class="home-plan-title"><p class="home-today">Dein Lernplan heute · ca.</p><h2>10 Minuten</h2></div><div class="home-speaking-progress" data-complete="false"><span class="home-speaking-label">Sprechziel</span><div class="home-countdown" role="progressbar" aria-label="Dein Sprechziel heute" aria-valuemin="0" aria-valuemax="600" aria-valuenow="0"><div class="home-countdown-inner"><strong>00:00</strong><small>von 10 Min.</small></div><span class="home-speaking-check" aria-label="Sprechziel erreicht" hidden>✓</span></div></div></div><p class="home-plan-details">10 Min. mit Emma</p><button id="homeStartButton" class="primary"><span data-ui-icon="play" aria-hidden="true"></span><span>Gespräch starten</span></button></div>
         </div>
-        <section class="home-progress"><div class="home-progress-heading"><h2>▥ Dein Fortschritt</h2><button id="homeDetailsButton">Alle Details ›</button></div><div class="home-progress-grid"><button id="homeVocabularyButton" type="button"><span>🗂️</span><strong id="homeVocabulary">0/0</strong><small>Vokabeln gelernt ›</small></button><div class="home-streak"><span aria-hidden="true">🔥</span><strong id="homeStreak">0 Tage</strong><small>Lernserie</small></div><div class="home-learning-points"><span aria-hidden="true">⭐</span><small>Lernpunkte</small></div><div><span>◷</span><strong id="homeMinutes">0 min</strong><small>Gesprochene Zeit</small></div></div></section>
+        <section class="home-progress"><div class="home-progress-heading"><h2>Dein Fortschritt</h2><button id="homeDetailsButton">Alle Details ›</button></div><div class="home-progress-grid"><button id="homeVocabularyButton" type="button"><span data-ui-icon="cards" aria-hidden="true"></span><strong id="homeVocabulary">0/0</strong><small>Vokabeln gelernt ›</small></button><div class="home-streak"><span data-ui-icon="flame" aria-hidden="true"></span><strong id="homeStreak">0 Tage</strong><small>Lernserie</small></div><div class="home-learning-points"><span data-ui-icon="star" aria-hidden="true"></span><small>Lernpunkte</small></div><div><span data-ui-icon="clock" aria-hidden="true"></span><strong id="homeMinutes">0 min</strong><small>Gesprochene Zeit</small></div></div></section>
         <h2 class="home-section-title">Worüber möchtest du sprechen?</h2>
         <div class="mode-grid" aria-label="Gesprächsmodus auswählen">
-          <button class="mode-tile active" data-home-mode="alltag"><span>☕</span><strong>Alltag</strong></button>
-          <button class="mode-tile" data-home-mode="beruf"><span>🚚</span><strong>Beruf</strong></button>
-          <button class="mode-tile" data-home-mode="reisen"><span>✈️</span><strong>Reisen</strong></button>
-          <button class="mode-tile" data-home-mode="schwaechen"><span>🎯</span><strong>Schwächen trainieren</strong></button>
-          <button class="mode-tile" data-home-mode="einkaufen"><span>🛒</span><strong>Einkaufen</strong></button>
-          <button class="mode-tile" data-home-mode="politik"><span>🏛️</span><strong>Politik</strong></button>
-          <button class="mode-tile" data-home-mode="essen"><span>🍳</span><strong>Essen &amp; Kochen</strong></button>
-          <button class="mode-tile" data-home-mode="ueberraschung"><span>🎲</span><strong>Überraschung</strong></button>
+          <button class="mode-tile active" data-home-mode="alltag"><span data-ui-icon="cup" aria-hidden="true"></span><strong>Alltag</strong></button>
+          <button class="mode-tile" data-home-mode="beruf"><span data-ui-icon="briefcase" aria-hidden="true"></span><strong>Beruf</strong></button>
+          <button class="mode-tile" data-home-mode="reisen"><span data-ui-icon="plane" aria-hidden="true"></span><strong>Reisen</strong></button>
+          <button class="mode-tile" data-home-mode="schwaechen"><span data-ui-icon="target" aria-hidden="true"></span><strong>Schwächen trainieren</strong></button>
+          <button class="mode-tile" data-home-mode="einkaufen"><span data-ui-icon="basket" aria-hidden="true"></span><strong>Einkaufen</strong></button>
+          <button class="mode-tile" data-home-mode="politik"><span data-ui-icon="civic" aria-hidden="true"></span><strong>Politik</strong></button>
+          <button class="mode-tile" data-home-mode="essen"><span data-ui-icon="food" aria-hidden="true"></span><strong>Essen &amp; Kochen</strong></button>
+          <button class="mode-tile" data-home-mode="ueberraschung"><span data-ui-icon="dice" aria-hidden="true"></span><strong>Überraschung</strong></button>
         </div>
         <p id="homeModeHint" class="home-mode-hint" role="status">Alltag: Dein Tag, Hobbys und Dinge aus deinem Alltag.</p>
-        <aside class="home-tip"><span>💡</span><div><strong>Tipp des Tages</strong><p id="learningTipText">Sprich deine Karten laut aus. So übst du Erinnern und Sprechen zusammen.</p></div><span>🎧</span></aside>
+        <aside class="home-tip"><span data-ui-icon="light" aria-hidden="true"></span><div><strong>Tipp des Tages</strong><p id="learningTipText">Sprich deine Karten laut aus. So übst du Erinnern und Sprechen zusammen.</p></div></aside>
         <nav class="bottom-nav" aria-label="Hauptmenü"><button class="active" id="homeNavButton">⌂<small>Home</small></button><button id="cardsNavButton">▣<small>Karten</small></button><button id="progressNavButton">▥<small>Statistiken</small></button><button id="profileNavButton">♙<small>Profil</small></button></nav>
       </section>
       <section id="practice" class="panel hidden conversation-screen">
@@ -86,33 +88,33 @@
         <p id="focusHint" class="focus-hint hidden"></p>
         <button id="continueConversationButton" class="primary conversation-continue" type="button" hidden>Gespräch fortführen</button>
         <button id="startButton" class="hidden">🎙️ Gespräch starten</button>
-        <div class="conversation-actions"><button id="pauseButton" class="round-action" disabled><span>Ⅱ</span><small>Pause</small></button><button id="subtitleButton" class="round-action" type="button" aria-pressed="true"><span class="subtitle-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>Untertitel</small></button><button id="finishButton" class="round-action hangup" disabled><span>×</span><small>Gespräch beenden</small></button><button id="conversationCardsButton" class="hidden" type="button">Lernkarten</button><button id="keyboardButton" class="hidden" type="button">Tastatur</button></div>
+        <div class="conversation-actions"><button id="pauseButton" class="round-action" disabled><span data-ui-icon="pause" aria-hidden="true"></span><small>Pause</small></button><button id="subtitleButton" class="round-action" type="button" aria-pressed="true"><span class="subtitle-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>Untertitel</small></button><button id="finishButton" class="round-action hangup" disabled><span data-ui-icon="close" aria-hidden="true"></span><small>Gespräch beenden</small></button><button id="conversationCardsButton" class="hidden" type="button">Lernkarten</button><button id="keyboardButton" class="hidden" type="button">Tastatur</button></div>
       </section>
       <section id="summary" class="panel hidden summary-screen">
         <div class="summary-topbar"><button id="summaryBackButton" class="icon-button" aria-label="Zurück">‹</button><strong>Gespräch beendet</strong><button id="summaryCloseButton" class="icon-button" aria-label="Schließen">×</button></div>
-        <div id="summaryCelebration" class="celebration" aria-hidden="true">🎉</div><h2><span class="summary-success-mark" aria-hidden="true">✓</span> Super gemacht!</h2><p id="summaryText" class="summary-text"></p>
+        <div id="summaryCelebration" class="celebration" aria-hidden="true" data-ui-icon="star"></div><h2><span class="summary-success-mark" aria-hidden="true">✓</span> Super gemacht!</h2><p id="summaryText" class="summary-text"></p>
         <section id="summaryReward" class="summary-reward" role="status" hidden></section>
-        <div id="summaryFocusCard" class="summary-focus-card hidden"><strong>💡 Hier ist noch Luft nach oben</strong><p id="summaryFocusText"></p></div>
+        <div id="summaryFocusCard" class="summary-focus-card hidden"><strong><span data-ui-icon="light" aria-hidden="true"></span> Hier ist noch Luft nach oben</strong><p id="summaryFocusText"></p></div>
         <div class="summary-metrics">
-          <button id="summaryMinutesButton" type="button" aria-label="Geschaffte Gesprächszeit feiern"><span aria-hidden="true">◷</span><strong id="summaryMinutes">0</strong><small>Minuten · feiern 🎉</small></button>
-          <button id="summaryCardsButton" type="button" aria-expanded="false" aria-controls="summaryCardsPreview"><span aria-hidden="true">▣</span><strong id="summaryCards">0</strong><small>neue Karten · Vorschau</small></button>
-          <button id="summaryHintsButton" type="button" aria-expanded="false" aria-controls="summaryHintsPreview"><span aria-hidden="true">✦</span><strong id="summaryFocus">3</strong><small>Lernbereiche · Vorschau</small></button>
+          <button id="summaryMinutesButton" type="button" aria-label="Geschaffte Gesprächszeit feiern"><span data-ui-icon="clock" aria-hidden="true"></span><strong id="summaryMinutes">0</strong><small>Minuten · feiern</small></button>
+          <button id="summaryCardsButton" type="button" aria-expanded="false" aria-controls="summaryCardsPreview"><span data-ui-icon="cards" aria-hidden="true"></span><strong id="summaryCards">0</strong><small>neue Karten · Vorschau</small></button>
+          <button id="summaryHintsButton" type="button" aria-expanded="false" aria-controls="summaryHintsPreview"><span data-ui-icon="target" aria-hidden="true"></span><strong id="summaryFocus">3</strong><small>Lernbereiche · Vorschau</small></button>
         </div>
         <div id="summaryCardsPreview" class="summary-preview" hidden></div><div id="summaryHintsPreview" class="summary-preview" hidden></div>
         <p class="summary-section-title">Deine Lernschwerpunkte heute</p><div id="summaryTopics" class="summary-topics"></div>
-        <button id="toCardsButton" class="primary">Zu den Lernkarten</button><button id="continueButton" class="ghost">🎙 Weiter sprechen</button>
+        <button id="toCardsButton" class="primary">Zu den Lernkarten</button><button id="continueButton" class="ghost"><span data-ui-icon="mic" aria-hidden="true"></span> Weiter sprechen</button>
       </section>
       <section id="cards" class="panel hidden"><p class="eyebrow">DEINE STORYCARDS</p><h2>Was möchtest du wiederholen?</h2><div id="card" class="flashcard"></div><p id="cardSpeechStatus" class="emma-speech-status" role="status"></p><p id="speakPrompt" class="speak-prompt">Sprich die englische Übersetzung laut ins Mikrofon.</p><button id="recordAnswerButton" class="primary">🎙 Antwort sprechen</button><p id="voiceFeedback" class="voice-feedback hidden"></p><button id="revealButton" class="secondary">Antwort aufdecken</button><button id="listenButton" class="ghost hidden">🔊 Satz anhören</button><div id="ratingButtons" class="rating hidden"><button data-rating="no" class="secondary">⚪ Nicht gewusst</button><button data-rating="hard" class="secondary">🟡 Mit Mühe gewusst</button><button data-rating="yes" class="primary">🟢 Sofort gewusst</button></div><button id="backToPractice" class="ghost">Zurück zum Gespräch</button><nav class="bottom-nav cards-nav" aria-label="Hauptmenü"><button id="cardsHomeButton">⌂<small>Home</small></button><button class="active">▣<small>Karten <span id="dueCount">0</span></small></button><button id="cardsProgressButton">▥<small>Statistiken</small></button><button id="cardsProfileButton">♙<small>Profil</small></button></nav></section>
       <section id="statistics" class="panel hidden statistics-screen">
         <div class="statistics-topbar"><button id="statisticsBackButton" class="icon-button" aria-label="Zurück">‹</button><h2>Dein Fortschritt</h2><strong>A1 → C2</strong></div>
         <section class="profile-overview statistics-overview" aria-labelledby="statisticsOverviewTitle">
-          <p class="profile-kicker">DEIN LERNALLTAG</p><h3 id="statisticsOverviewTitle">Das hast du schon geschafft</h3>
-          <div class="stat-grid"><div><span aria-hidden="true">🎧</span><strong id="statConversations">0</strong><small>Gespräche</small></div><div><span aria-hidden="true">◷</span><strong id="statMinutes">0</strong><small>gesprochene Minuten</small></div><div><span aria-hidden="true">▣</span><strong id="statCards">0</strong><small>gelernte Karten</small></div><div><span aria-hidden="true">🔥</span><strong id="statStreak">0 Tage</strong><small>Lernserie</small></div></div>
+          <h3 id="statisticsOverviewTitle">Das hast du schon geschafft</h3>
+          <div class="stat-grid"><div><span data-ui-icon="headphones" aria-hidden="true"></span><strong id="statConversations">0</strong><small>Gespräche</small></div><div><span data-ui-icon="clock" aria-hidden="true"></span><strong id="statMinutes">0</strong><small>gesprochene Minuten</small></div><div><span data-ui-icon="cards" aria-hidden="true"></span><strong id="statCards">0</strong><small>gelernte Karten</small></div><div><span data-ui-icon="flame" aria-hidden="true"></span><strong id="statStreak">0 Tage</strong><small>Lernserie</small></div></div>
           <section class="learning-week" aria-labelledby="statisticsWeekTitle">
-            <div class="learning-week-heading"><h4 id="statisticsWeekTitle">🔥 Deine Lernwoche</h4><small id="statisticsWeekRange"></small></div>
+            <div class="learning-week-heading"><h4 id="statisticsWeekTitle">Deine Lernwoche</h4><small id="statisticsWeekRange"></small></div>
             <ul id="statisticsWeekDays" class="learning-week-days" aria-label="Lerntage von Montag bis Sonntag"></ul>
             <strong id="statisticsWeekCount"></strong>
-            <p class="learning-week-note">✓ Gelernt · × Nicht gelernt · 🛡 Serie gerettet<br>○ Heute offen · – Noch nicht dran</p>
+            <p class="learning-week-note">✓ Gelernt · × Nicht gelernt · <span data-ui-icon="shield" aria-hidden="true"></span> Serie gerettet<br>○ Heute offen · – Noch nicht dran</p>
           </section>
         </section>
         <details class="profile-settings-group statistics-section" name="statistics-details" open>

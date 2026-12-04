@@ -1,4 +1,6 @@
 import {setupLearningPlan} from './learning-plan.js';
+import {interfaceIcon} from './interface-icons.js';
+const profileIcons={profileGoalsSection:'target',profileAssessmentSection:'chart',profilePreferencesSection:'mic',profileAccountSection:'shield',profileAdminPage:'sliders'};
 export function revealProfileTarget(target){
  const ancestors=[];
  for(let current=target;current;current=current.parentElement){
@@ -31,7 +33,8 @@ export function setupProfileLayout({profile,getPlan,getConfiguration=()=>null,ge
   const heading=document.createElement('h3');heading.textContent=label;heading.tabIndex=-1;top.append(back,heading);area.append(top);
   const content=document.createElement('div');content.className='profile-page-content';for(const part of parts.filter(Boolean))content.append(part);area.append(content);profile.insertBefore(area,nav);pages.push(area);
   const entry=document.createElement('button');entry.type='button';entry.className='profile-menu-entry'+(admin?' profile-admin-entry':'');entry.setAttribute('aria-controls',id);
-  const name=document.createElement('strong'),small=document.createElement('small'),arrow=document.createElement('span');name.textContent=label;small.textContent=hint;arrow.textContent='›';entry.append(name,small,arrow);entry.onclick=()=>{lastEntry=entry;open(area);};menu.append(entry);
+  const name=document.createElement('strong'),small=document.createElement('small'),arrow=document.createElement('span');name.textContent=label;small.textContent=hint;arrow.textContent='›';arrow.setAttribute('aria-hidden','true');entry.append(name,small,arrow);
+  const icon=document.createElement('i');icon.className='profile-menu-icon';icon.innerHTML=interfaceIcon(profileIcons[id]);entry.append(icon);entry.onclick=()=>{lastEntry=entry;open(area);};menu.append(entry);
   area.addEventListener('storycards-open-profile-page',()=>open(area));return {area,content,entry};
  }
  const legacy=document.createElement('div');legacy.hidden=true;

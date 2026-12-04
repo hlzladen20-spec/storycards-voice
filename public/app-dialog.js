@@ -1,3 +1,4 @@
+import {interfaceIcon} from './interface-icons.js';
 let activeDialog=null;
 
 // Promise-based rather than replacing window.confirm with a truthy Promise.
@@ -24,11 +25,11 @@ function showDialog({title='Ein kurzer Hinweis',message='',items=[],note='',conf
    const grid=document.createElement('div');grid.className='app-dialog-choices';grid.setAttribute('role','group');grid.setAttribute('aria-label','Gesprächsthema');
    for(const choice of choices){
     const button=document.createElement('button');button.type='button';button.className='app-dialog-option';button.setAttribute('aria-pressed',String(choice.value===selected));
-    const emoji=document.createElement('span');emoji.className='app-choice-icon';emoji.setAttribute('aria-hidden','true');emoji.textContent=choice.icon||'';
+    const choiceIcon=document.createElement('span');choiceIcon.className='app-choice-icon';choiceIcon.setAttribute('aria-hidden','true');choiceIcon.innerHTML=interfaceIcon(choice.iconName);
     const label=document.createElement('strong');label.textContent=choice.label;
     const hint=document.createElement('small');hint.textContent=choice.hint||'';
     const check=document.createElement('span');check.className='app-choice-check';check.setAttribute('aria-hidden','true');check.textContent=choice.value===selected?'✓':'';
-    button.append(emoji,label,hint,check);grid.append(button);choiceButtons.push({button,value:choice.value});
+    button.append(choiceIcon,label,hint,check);grid.append(button);choiceButtons.push({button,value:choice.value});
    }content.append(grid);
   }
   if(note){const text=document.createElement('p');text.className='app-dialog-note';text.textContent=note;content.append(text);}
