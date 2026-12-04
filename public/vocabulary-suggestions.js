@@ -66,4 +66,20 @@ export function addSuggestedVocabulary(state,word,draft,now=Date.now()){
  if(!next.lesson?.ids?.length)next.lesson=null;
  return next;
 }
+export function conversationWordKey(word,meaning){
+ return JSON.stringify([word,meaning].map(text=>text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')));
+}
+export function addConversationVocabulary(state,word,meaning,draft,now=Date.now()){
+ const key=conversationWordKey(word,meaning);
+ if(state.words.some(card=>card.conversationWordKeys?.includes(key)))return state;
+ const {front,back}=validateVocabularySuggestion(draft,vocabularyRequest({word}).word);
+ const samePair=state.words.find(card=>!card.courseId&&conversationWordKey(card.front,card.back)===conversationWordKey(front,back));
+ if(samePair){
+  return {...state,words:state.words.map(card=>card===samePair?{...card,conversationWordKeys:[...(card.conversationWordKeys||[]),key]}:card)};
+ }
+ const next=addVocabulary(state,front,back,meaning,now);
+ next.words[next.words.length-1]={...next.words.at(-1),source:'conversation-word',sourceWord:word,conversationWordKeys:[key]};
+ if(!isVocabularyAssessment(next)&&!next.lesson?.ids?.length)next.lesson=null;
+ return next;
+}
 export const vocabularySuggestionFormat={type:'json_schema',name:'vocabulary_suggestions',strict:true,schema:{type:'object',additionalProperties:false,properties:{suggestions:{type:'array',items:{type:'object',additionalProperties:false,properties:{front:{type:'string'},back:{type:'string'},meaning:{type:'string'}},required:['front','back','meaning']}}},required:['suggestions']}};

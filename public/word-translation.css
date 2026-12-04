@@ -2,3 +2,5 @@
 .chat-word:hover,.chat-word:focus-visible{background:#b7ddcc;text-decoration:underline;text-underline-offset:3px}
 .conversation-screen .message.coach>.word-translation{grid-column:2;background:#fff3d2;color:#635020;border-radius:10px;padding:8px 10px;font-size:.8rem}
 .conversation-screen .message.learner>.word-translation{display:block;margin-top:7px;padding-top:7px;border-top:1px solid #b7d9ca;color:#315c4d;font-size:.8rem}
+.word-translation-save{display:block;width:fit-content;max-width:100%;margin:5px 0 0;padding:5px 9px;min-height:44px;border:1px solid #b4d9c8;border-radius:8px;background:#edf7ef;color:#176b5b;font:inherit;font-weight:700;white-space:normal}
+.word-translation-save:disabled{opacity:.72}

@@ -4,7 +4,7 @@ import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
 import {setupVocabularyCreator} from './vocabulary-creator.js';
-import {addSuggestedVocabulary,queueAssessmentSentence,requestAssessmentSentence,saveAssessmentSentence} from './vocabulary-suggestions.js';
+import {addConversationVocabulary,addSuggestedVocabulary,conversationWordKey,queueAssessmentSentence,requestAssessmentSentence,saveAssessmentSentence} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress} from './vocabulary.js';
@@ -278,5 +278,16 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  coursePicker=setupVocabularyCoursePicker({anchor:creator.area,course,getState:()=>state,onStart:openCollection});
  void processAssessmentSentences();
  document.dispatchEvent?.(new Event('storycards-navigation-updated'));
- return {panel};
+ return {panel,
+  hasConversationWord(word,meaning){
+   const key=conversationWordKey(word,meaning);
+   return state.words.some(card=>card.conversationWordKeys?.includes(key));
+  },
+  saveConversationWord(word,meaning,draft){
+   const current=trainerState(storage.load('vocabulary',null));
+   const next=addConversationVocabulary(current,word,meaning,draft);
+   if(next===current)return;
+   storage.save('vocabulary',next);state=next;renderLists();refreshChoice();onChange();
+  }
+ };
 }
