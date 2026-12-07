@@ -7,7 +7,7 @@ import {setupVocabularyCreator} from './vocabulary-creator.js';
 import {addConversationVocabulary,addSuggestedVocabulary,conversationWordKey,queueAssessmentSentence,requestAssessmentSentence,saveAssessmentSentence} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
-import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress} from './vocabulary.js';
+import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
 import {reviewIntervalLabel} from '../lib/review-scheduler.js';
 import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion} from './vocabulary-directions.js';
 import {dailyAmount} from './quick-learning.js';
@@ -178,12 +178,12 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    }else if(word.courseId){
     hint.textContent=button.dataset.grade==='yes'?'Karte abschließen':'erneut in dieser Runde';
    }else{
-    hint.textContent=vocabularyNeedsRepeat(word)||button.dataset.grade!=='yes'?'erneut in dieser Runde':reviewIntervalLabel(word,button.dataset.grade);
+    hint.textContent=rating==='hard'?'2× fehlerfrei':rating==='no'?'3× fehlerfrei':vocabularyNeedsRepeat(word)?'Wiederholung bewerten':reviewIntervalLabel(word,rating);
    }
    const label=assessment&&rating==='no'?'Zum Vokabeltrainer':{no:'Nochmal',hard:'Mit Mühe',yes:'Gewusst'}[rating];
    button.replaceChildren(line(label,'span'),hint);
   }
-  const retryHint=word.courseId?'Wiederholung · einmal richtig reicht':`Wiederholung · ${word.cleanStreak||0} von 3 hintereinander fehlerfrei`;
+  const retryHint=word.courseId?'Wiederholung · einmal richtig reicht':`Wiederholung · ${word.cleanStreak||0} von ${vocabularyRecallTarget(word)} fehlerfrei`;
   $('.vocab-status').textContent=[vocabularyNeedsRepeat(word)?retryHint:'',targetShortfall()].filter(Boolean).join(' · ');
  }
  function tick(){
