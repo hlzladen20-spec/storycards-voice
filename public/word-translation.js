@@ -1,5 +1,5 @@
 import {authenticatedFetch as fetch} from './authenticated-fetch.js';
-import {conversationWordKey,requestVocabularySuggestions,vocabularyRequest} from './vocabulary-suggestions.js';
+import {conversationWordKey} from './vocabulary-suggestions.js';
 
 function prepare(message) {
   if (message.dataset.wordsReady) return;
@@ -28,10 +28,15 @@ function contextForWord(sentence,offset,word,meaning){
   return prefix+sentence.slice(start,start+length);
 }
 
-export function setupWordTranslation({messages,language,hasSaved,saveWord,request=fetch}){
-  const cache=new Map(),pendingSaves=new Map(),selections=new WeakMap();
+export function setupWordTranslation({messages,language,wordStatus,queueWord,request=fetch}){
+  const cache=new Map(),selections=new WeakMap(),updates=new WeakMap();
   messages.querySelectorAll('.message').forEach(prepare);
   new MutationObserver(() => messages.querySelectorAll('.message').forEach(prepare)).observe(messages,{childList:true});
+  document.addEventListener('storycards-conversation-word-saved',event=>{
+    for(const panel of messages.querySelectorAll('.word-translation')){
+      const current=updates.get(panel);if(current?.key===event.detail)current.refresh();
+    }
+  });
   messages.addEventListener('click',async event=>{
     const word=event.target.closest('.chat-word');if(!word)return;
     const message=word.closest('.message'),sentence=message.dataset.sentence,selected=word.textContent,offset=Number(word.dataset.offset);
@@ -41,7 +46,7 @@ export function setupWordTranslation({messages,language,hasSaved,saveWord,reques
     const status=document.createElement('span');status.setAttribute('role','status');status.textContent=`${selected} → wird übersetzt …`;
     const button=document.createElement('button');button.type='button';button.className='word-translation-save';button.textContent='Zu meinen Vokabeln';
     const isCurrent=()=>selections.get(message)===status;
-    selections.set(message,status);panel.replaceChildren(status);
+    selections.set(message,status);updates.delete(panel);panel.replaceChildren(status);
     try{
       let meaning=cache.get(key);
       if(!meaning){
@@ -52,31 +57,24 @@ export function setupWordTranslation({messages,language,hasSaved,saveWord,reques
       }
       if(!isCurrent())return;
       const translated=`${selected} → ${meaning}`;
-      status.textContent=translated;
-      const saved=()=>{status.textContent=translated+' · gespeichert';button.textContent='✓ In meinen Vokabeln';button.disabled=true;};
-      const add=async()=>{
-        button.disabled=true;button.textContent='Wird hinzugefügt …';
-        const saveKey=conversationWordKey(selected,meaning);
+      const saveKey=conversationWordKey(selected,meaning);
+      const refresh=()=>{
+        const current=wordStatus(saveKey);
+        status.textContent=translated+(current==='saved'?' · gespeichert':current==='pending'?' · vorgemerkt':'');
+        button.textContent=current==='saved'?'✓ In meinen Vokabeln':current==='pending'?'Beispielsatz folgt':'Zu meinen Vokabeln';
+        button.disabled=Boolean(current);
+      };
+      button.onclick=()=>{
         try{
-          if(!hasSaved(selected,meaning)){
-            let task=pendingSaves.get(saveKey);
-            if(!task){
-              const input=vocabularyRequest({word:selected,context:contextForWord(sentence,offset,selected,meaning)});
-              task=requestVocabularySuggestions(input,language,{request,signal:AbortSignal.timeout(30000)})
-                .then(([draft])=>saveWord(selected,meaning,draft)).finally(()=>pendingSaves.delete(saveKey));
-              pendingSaves.set(saveKey,task);
-            }
-            await task;
-          }
-          if(isCurrent())saved();
+          queueWord(selected,meaning,contextForWord(sentence,offset,selected,meaning));
+          refresh();
         }catch{
           if(isCurrent()){status.textContent=translated+' · Speichern gerade nicht möglich.';button.textContent='Erneut versuchen';button.disabled=false;}
         }
       };
-      button.onclick=add;
+      updates.set(panel,{key:saveKey,refresh});
       panel.append(button);
-      if(hasSaved(selected,meaning))saved();
-      else if(pendingSaves.has(conversationWordKey(selected,meaning)))void add();
+      refresh();
     }catch{
       if(isCurrent())status.textContent='Übersetzung gerade nicht verfügbar. Tippe das Wort erneut an.';
     }
