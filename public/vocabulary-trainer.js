@@ -4,7 +4,7 @@ import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
 import {setupVocabularyCreator} from './vocabulary-creator.js';
-import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,saveAssessmentSentence} from './vocabulary-suggestions.js';
+import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
@@ -19,7 +19,7 @@ import {fixKnownCardTranslations} from './card-translation-fixes.js';
 export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChange=()=>{},onDelete=()=>{},getCards=()=>[],getQuickMode=()=>false,exactTarget=false,speech,course=LANGUAGE_COURSES.en}) {
  const coach=()=>speech?.name?.()||'Emma';
  const trainerState=value=>{
-  const saved=personalVocabulary(value||initialVocabulary());
+  const saved=restorePendingConversationWords(personalVocabulary(value||initialVocabulary()));
   return {...saved,words:fixKnownCardTranslations(saved.words,course.target),...(exactTarget?{fillDailyLimit:true}:{})};
  };
  let state=trainerState(storage.load('vocabulary',null)),answerCard=null,lastTick=Date.now(),deleting=false,spokenId=null,coursePicker=null,managementLimit=100;
@@ -37,6 +37,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  <div class="vocab-ratings" role="group" aria-label="Wie sicher war deine Antwort?" hidden><button type="button" data-grade="no" class="secondary">Nochmal</button><button type="button" data-grade="hard" class="secondary">Mit Mühe</button><button type="button" data-grade="yes" class="secondary">Gewusst</button></div>
  <button class="secondary vocab-finish" type="button" hidden>Beenden</button>
  <button class="secondary vocab-open-personal" type="button" hidden>Zum Vokabeltrainer →</button>
+ <button class="secondary vocab-discover" type="button" hidden>Neue Wörter im Grundwortschatz entdecken</button>
  <button class="primary vocab-continue" type="button" hidden>Weiterlernen →</button>
  </div>
  <nav class="bottom-nav" aria-label="Hauptmenü"><button type="button" data-target="choiceHomeButton">⌂<small>Home</small></button><button type="button" data-target="choiceCardsButton" class="active">▣<small>Karten</small></button><button type="button" data-target="choiceProgressButton">▥<small>Statistiken</small></button><button type="button" data-target="choiceProfileButton">♙<small>Profil</small></button></nav>`;
@@ -105,7 +106,10 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const p=vocabularyRoundProgress(state),minutes=Math.floor(vocabularyTotalMs(state)/60000);
   $('.vocab-time').textContent='Insgesamt '+minutes+' Minuten gelernt';
   const pending=new Set((state.lesson?.queue||[]).filter(item=>item.retry).map(item=>item.id)).size;
+  const openIds=new Set((state.lesson?.queue||[]).map(item=>item.id));
+  const fresh=state.words.filter(word=>!word.attempts&&openIds.has(word.id)).length;
   $('.vocab-progress').textContent=p.total?(state.lesson.extraRound?'Zusatzrunde · ':'Heute · ')+p.completed+' von '+p.total+' Karten erledigt'+(pending?' · '+pending+(pending===1?' Wiederholung offen':' Wiederholungen offen'):''):'Keine Karten fällig';
+  if(fresh&&!state.activeCollection)$('.vocab-progress').textContent+=' · '+fresh+' neu';
   if(targetShortfall())$('.vocab-progress').textContent+=' · Ziel '+dailyAmount(state.dailyLimit||15,getQuickMode());
   $('.vocab-bar').max=p.total||1;$('.vocab-bar').value=p.completed;$('.vocab-bar').hidden=!p.total;
  }
@@ -120,11 +124,12 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   manage('.vocab-learned-count').textContent=`(${known.length})`;
   for(const w of known.slice(0,managementLimit)){const answer=displayAnswer(w),due=completedCourseWord(w)?'gekonnt':`nächste Wiederholung am ${new Date(w.nextReviewAt).toLocaleDateString('de-DE')}`,row=line(`${w.front} – ${answer} · ${due}`);const audio=line('🔊 Anhören','button');audio.type='button';audio.className='ghost';audio.onclick=()=>say(answer);row.append(audio);learned.append(row);}
   if(!known.length)learned.append(line('Noch keine Karte sicher erinnert. Nur Aufdecken zählt noch nicht: Erst vergleichen und ehrlich bewerten.'));
-  const manageable=state.words.filter(word=>!word.courseId||word.lastRating);
+  const manageable=state.words.filter(word=>!word.courseId||word.lastRating)
+   .sort((a,b)=>Number(Boolean(b.conversationWordKeys?.length))-Number(Boolean(a.conversationWordKeys?.length))||Number(!b.attempts)-Number(!a.attempts));
   for(const word of manageable.slice(0,managementLimit)){
    const known=vocabularyKnown(word),row=document.createElement('div');row.className='vocab-management-row'+(known?' is-known':'');
    const text=line(`${word.front} – ${displayAnswer(word)}`,'span');text.className='vocab-managed-copy';
-   if(known||word.courseId){const badge=line(known?'✓ Gekonnt':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
+   if(known||word.courseId||word.conversationWordKeys?.length){const badge=line(known?'✓ Gekonnt':word.conversationExamplePending?'Aus dem Gespräch · Beispielsatz folgt':word.conversationWordKeys?.length?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
    row.append(text);
    const remove=line('Entfernen','button');remove.type='button';remove.className='ghost';
    remove.onclick=()=>deleteWord(word.id);
@@ -156,6 +161,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   $('.vocab-continue').hidden=!ended || !state.words.length || noOpenAssessmentWords;
   $('.vocab-continue').textContent=assessment?'Weitere Wörter abfragen →':'Weiterlernen →';
   $('.vocab-open-personal').hidden=!assessment || !ended;
+  $('.vocab-discover').hidden=!ended||assessment||course.target!=='en'||state.words.some(word=>!word.courseId&&!word.attempts);
   $('.vocab-finish').hidden=!ended;
   if(ended){
    cancelPreparedSpeech();
@@ -213,7 +219,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    return;
   }
   const controller=new AbortController();sentenceController=controller;
-  const timeout=setTimeout(()=>controller.abort(),30000);
+  const timeout=setTimeout(()=>controller.abort(),45000);
   try{
    const entry=word.entry;
    const sentence=entry
@@ -253,6 +259,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  function openCollection(collection=null){tick();state=trainerState(storage.load('vocabulary',null));state=activateVocabularyCollection(state,collection);syncCards();onOpen();panel.classList.remove('hidden');lastTick=Date.now();answerCard=null;spokenId=null;render();}
  button.onclick=()=>openCollection();
  $('.vocab-open-personal').onclick=()=>openCollection();
+ $('.vocab-discover').onclick=()=>{document.getElementById('choiceCardsButton').click();coursePicker?.open('basic');};
  $('.vocab-back').onclick=()=>{speech?.stop();const collection=state.activeCollection;document.getElementById('choiceCardsButton').click();if(collection)coursePicker?.open(collection.courseId);};
  $('.vocab-delete').onclick=()=>{const id=answerCard?.id||state.lesson?.queue[0]?.id;if(id)void deleteWord(id);};
  $('.vocab-manage-open').onclick=()=>{speech?.stop();document.dispatchEvent(new CustomEvent('storycards-open-library',{detail:'vocabulary'}));};

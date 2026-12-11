@@ -70,8 +70,18 @@ export function conversationWordKey(word,meaning){
  return JSON.stringify([word,meaning].map(text=>text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')));
 }
 export function conversationWordStatus(state,key){
- if(state.words.some(card=>card.conversationWordKeys?.includes(key)))return 'saved';
- return state.pendingConversationWords?.some(entry=>entry.key===key)?'pending':null;
+ if(state.pendingConversationWords?.some(entry=>entry.key===key))return 'pending';
+ return state.words.some(card=>card.conversationWordKeys?.includes(key))?'saved':null;
+}
+export function restorePendingConversationWords(state,now=Date.now()){
+ const keys=new Set(state.words.flatMap(card=>card.conversationWordKeys||[]));
+ const missing=(state.pendingConversationWords||[]).filter(entry=>!keys.has(entry.key));
+ if(!missing.length)return state;
+ const words=missing.map(({word,meaning,key})=>({
+  id:'chat-word:'+key,front:meaning.slice(0,160).trim(),back:word,example:meaning,source:'conversation-word',
+  sourceWord:word,conversationWordKeys:[key],conversationExamplePending:true,stage:0,attempts:0,nextReviewAt:now
+ }));
+ return {...state,words:[...state.words,...words]};
 }
 export function queueConversationVocabulary(state,word,meaning,context,language){
  const input=vocabularyRequest({word,context}),key=conversationWordKey(word,meaning);
@@ -79,12 +89,15 @@ export function queueConversationVocabulary(state,word,meaning,context,language)
  if(language==='en'&&key===conversationWordKey('recommend','empfehlen')){
   return addConversationVocabulary(state,word,meaning,{front:'Kannst du etwas empfehlen?',back:'Can you recommend something?'});
  }
- return {...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning}]};
+ return restorePendingConversationWords({...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning}]});
 }
 export function finishConversationVocabulary(state,key,draft){
  const pending=state.pendingConversationWords||[],entry=pending.find(item=>item.key===key);
  if(!entry)return state;
- const next=addConversationVocabulary(state,entry.word,entry.meaning,draft);
+ const saved=state.words.find(card=>card.conversationExamplePending&&card.conversationWordKeys?.includes(key));
+ const {front,back}=validateVocabularySuggestion(draft,entry.word);
+ const next=saved?{...state,words:state.words.map(card=>card===saved?{...card,front,back,conversationExamplePending:false}:card)}
+  :addConversationVocabulary(state,entry.word,entry.meaning,draft);
  return {...next,pendingConversationWords:pending.filter(item=>item.key!==key)};
 }
 export function addConversationVocabulary(state,word,meaning,draft,now=Date.now()){

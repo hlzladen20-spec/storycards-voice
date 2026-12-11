@@ -10,7 +10,7 @@ export function collectionEntries(collection){
  if(!topics.length)throw Error('Dieses Thema ist nicht verfügbar.');
  return topics.flatMap(topic=>topic.entries.map(entry=>({...entry,id:`course:${course.id}:${entry.id}`,courseId:course.id,topicId:topic.id})));
 }
-export const vocabularyCollectionIndex=state=>new Map((state.words||[]).filter(word=>word.source!=='assessment-sentence').map(word=>[pair(word),word]));
+export const vocabularyCollectionIndex=state=>new Map((state.words||[]).filter(word=>word.source!=='assessment-sentence'&&!word.conversationWordKeys?.length).map(word=>[pair(word),word]));
 export function vocabularyCollectionProgress(state,collection,words=vocabularyCollectionIndex(state)){
  const entries=collectionEntries(collection);
  const known=entries.filter(entry=>vocabularyKnown(words.get(pair(entry))||{})).length;

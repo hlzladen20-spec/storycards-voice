@@ -60,8 +60,8 @@ export function setupWordTranslation({messages,language,wordStatus,queueWord,req
       const saveKey=conversationWordKey(selected,meaning);
       const refresh=()=>{
         const current=wordStatus(saveKey);
-        status.textContent=translated+(current==='saved'?' · gespeichert':current==='pending'?' · vorgemerkt':'');
-        button.textContent=current==='saved'?'✓ In meinen Vokabeln':current==='pending'?'Beispielsatz folgt':'Zu meinen Vokabeln';
+        status.textContent=translated+(current==='saved'?' · gespeichert':current==='pending'?' · gespeichert, Beispielsatz folgt':'');
+        button.textContent=current?'✓ In meinen Vokabeln':'Zu meinen Vokabeln';
         button.disabled=Boolean(current);
       };
       button.onclick=()=>{

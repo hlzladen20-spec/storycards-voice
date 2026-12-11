@@ -7,7 +7,8 @@ const phraseKey=word=>JSON.stringify([word.front,word.back].map(text=>String(tex
 export function removeVocabulary(state,id){
  const word=state.words.find(item=>item.id===id);if(!word)return state;
  const next={...state,words:state.words.filter(item=>item.id!==id),ignoredSourceIds:[...new Set([...(state.ignoredSourceIds||[]),word.sourceCardId].filter(Boolean))],ignoredPhrases:[...new Set([...(state.ignoredPhrases||[]),phraseKey(word)])]};
- const prune=previous=>{if(!previous)return previous;const lesson={...previous,queue:(previous.queue||[]).filter(item=>item.id!==id)};for(const key of ['ids','normalIds','rated','introduced','retryIds','previousIds','previousRated'])if(Array.isArray(lesson[key]))lesson[key]=lesson[key].filter(value=>value!==id);if(Array.isArray(lesson.quickDeferred))lesson.quickDeferred=lesson.quickDeferred.filter(item=>item.id!==id);return lesson;};
+ if(state.pendingConversationWords&&word.conversationWordKeys)next.pendingConversationWords=state.pendingConversationWords.filter(entry=>!word.conversationWordKeys.includes(entry.key));
+ const prune=previous=>{if(!previous)return previous;const lesson={...previous,queue:(previous.queue||[]).filter(item=>item.id!==id)};for(const key of ['ids','normalIds','newIds','rated','introduced','retryIds','previousIds','previousRated'])if(Array.isArray(lesson[key]))lesson[key]=lesson[key].filter(value=>value!==id);if(Array.isArray(lesson.quickDeferred))lesson.quickDeferred=lesson.quickDeferred.filter(item=>item.id!==id);return lesson;};
  if(state.lesson)next.lesson=prune(state.lesson);
  if(state.collectionLessons)next.collectionLessons=Object.fromEntries(Object.entries(state.collectionLessons).map(([key,lesson])=>[key,prune(lesson)]));
  return next;
@@ -135,6 +136,8 @@ function mixedTopicWords(words,candidates){
  for(let index=0;mixed.length<words.length;index++)for(const items of topics)if(items[index])mixed.push(items[index]);
  return mixed;
 }
+const newConversationCard=word=>!word.attempts&&Boolean(word.conversationWordKeys?.length);
+const freshShare=cap=>Math.ceil(cap/3);
 function vocabularyPortion(state,now,excluded=[]){
  const blocked=new Set(excluded),cap=Math.max(1,Math.min(50,state.dailyLimit||15));
  const candidates=vocabularyCandidates(state);
@@ -144,8 +147,10 @@ function vocabularyPortion(state,now,excluded=[]){
   ?mixedTopicWords(freshOptions,state.words.filter(word=>word.courseId===state.activeCollection.courseId))
   :freshOptions;
  const newLimit=isVocabularyAssessment(state)?cap:state.newLimit===0?0:state.fillDailyLimit?cap:Math.max(0,Math.min(15,state.newLimit??3));
- const fresh=orderedFresh.slice(0,newLimit);
- const selected=[...due,...fresh].slice(0,cap).map(word=>({word,practiceOnly:false}));
+ const picked=orderedFresh.filter(newConversationCard).slice(0,cap);
+ const fresh=orderedFresh.filter(word=>!newConversationCard(word)).slice(0,newLimit);
+ const reviewSlots=cap-picked.length-Math.min(fresh.length,state.fillDailyLimit?freshShare(cap):0,cap-picked.length);
+ const selected=[...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots)].slice(0,cap).map(word=>({word,practiceOnly:false}));
  if(state.fillDailyLimit&&selected.length<cap){
   const used=new Set(selected.map(item=>item.word.id));
   const early=candidates.filter(w=>!blocked.has(w.id)&&!used.has(w.id)&&w.attempts>0).sort((a,b)=>(a.nextReviewAt||0)-(b.nextReviewAt||0)||(a.lastReviewedAt||0)-(b.lastReviewedAt||0));
@@ -153,13 +158,33 @@ function vocabularyPortion(state,now,excluded=[]){
  }
  return selected;
 }
+function bringNewCardsIntoRound(state,lesson){
+ if(!state.fillDailyLimit||state.activeCollection||lesson.closed||lesson.queue.length<2)return lesson;
+ const ids=lesson.normalIds||lesson.ids,planned=new Set(ids),rated=new Set(lesson.rated||[]);
+ const words=new Map(state.words.map(word=>[word.id,word]));
+ const fresh=state.words.filter(word=>!word.courseId&&!word.attempts&&!planned.has(word.id));
+ const requested=fresh.filter(newConversationCard);
+ const alreadyNew=lesson.ids.filter(id=>!words.get(id)?.attempts||rated.has(id)&&lesson.newIds?.includes(id)).length;
+ const general=state.newLimit===0?[]:fresh.filter(word=>!newConversationCard(word)).slice(0,Math.max(0,freshShare(lesson.ids.length)-alreadyNew-requested.length));
+ const incoming=[...requested,...general];
+ const slots=lesson.queue.slice(1).filter(item=>!item.retry&&!rated.has(item.id)&&words.get(item.id)?.attempts>0)
+  .sort((a,b)=>Number(Boolean(b.practiceOnly))-Number(Boolean(a.practiceOnly)));
+ if(!incoming.length||!slots.length)return lesson;
+ const replacements=new Map(slots.slice(0,incoming.length).map((item,index)=>[item.id,incoming[index].id]));
+ const queue=lesson.queue.filter(item=>!replacements.has(item.id));
+ queue.splice(1,0,...[...replacements.values()].map(id=>({id,introduce:false})));
+ const replaceIds=values=>values.map(id=>replacements.get(id)||id);
+ return {...lesson,queue,ids:replaceIds(lesson.ids),...(lesson.normalIds?{normalIds:replaceIds(ids)}:{}),
+  newIds:[...(lesson.newIds||lesson.ids.filter(id=>!words.get(id)?.attempts)),...replacements.values()]};
+}
 function expandVocabularyTarget(state,lesson,now){
  if(!state.fillDailyLimit)return lesson;
  const ids=lesson.normalIds||lesson.ids,cap=Math.max(1,Math.min(50,state.dailyLimit||15)),needed=Math.max(0,cap-ids.length);
  const additions=needed?vocabularyPortion(state,now,ids).slice(0,needed):[];
  if(!additions.length)return lesson.closed&&lesson.queue.length?{...lesson,closed:false}:lesson;
  const expanded=[...ids,...additions.map(item=>item.word.id)];
- return {...lesson,ids:expanded,...(lesson.normalIds?{normalIds:expanded}:{}),queue:[...lesson.queue,...additions.map(({word,practiceOnly})=>({id:word.id,practiceOnly}))],closed:false};
+ return {...lesson,ids:expanded,newIds:[...(lesson.newIds||[]),...additions.filter(({word})=>!word.attempts).map(({word})=>word.id)],
+  ...(lesson.normalIds?{normalIds:expanded}:{}),queue:[...lesson.queue,...additions.map(({word,practiceOnly})=>({id:word.id,practiceOnly}))],closed:false};
 }
 export function additionalVocabularyLesson(state,now=Date.now()) {
  if(state.lesson)state={...state,lesson:removeObsoleteReviews(state,state.lesson)};
@@ -173,16 +198,15 @@ export function additionalVocabularyLesson(state,now=Date.now()) {
  let selected=[...weak,...due,...fresh].slice(0,Math.max(1,Math.min(50,finished.dailyLimit||15))),practiceOnly=false;
  if(isVocabularyAssessment(finished))selected=vocabularyPortion(finished,now).map(({word})=>word);
  if(!selected.length){selected=candidates.filter(w=>w.attempts>0).sort((a,b)=>(a.lastReviewedAt||0)-(b.lastReviewedAt||0)).slice(0,finished.dailyLimit||15);practiceOnly=true;}
- if(!selected.length)return finished;
  const previous=finished.lesson,portion=state.fillDailyLimit&&!isVocabularyAssessment(finished)?vocabularyPortion(finished,now):selected.map(word=>({word,practiceOnly}));
  if(!portion.length)return finished;
- return {...finished,lesson:{day,extraRound:true,countsAsDaily:!vocabularyDailyProgress(finished,new Date(now)).done,sessionSeconds:Number(state.sessionSeconds)||900,previousIds:same?[...new Set([...(previous?.previousIds||[]),...(previous?.ids||[])])]:[],previousRated:same?[...new Set([...(previous?.previousRated||[]),...(previous?.rated||[])])]:[],ids:portion.map(({word})=>word.id),queue:portion.map(({word,practiceOnly})=>({id:word.id,practiceOnly})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false}};
+ return {...finished,lesson:{day,extraRound:true,countsAsDaily:!vocabularyDailyProgress(finished,new Date(now)).done,sessionSeconds:Number(state.sessionSeconds)||900,previousIds:same?[...new Set([...(previous?.previousIds||[]),...(previous?.ids||[])])]:[],previousRated:same?[...new Set([...(previous?.previousRated||[]),...(previous?.rated||[])])]:[],ids:portion.map(({word})=>word.id),newIds:portion.filter(({word})=>!word.attempts).map(({word})=>word.id),queue:portion.map(({word,practiceOnly})=>({id:word.id,practiceOnly})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false}};
 }
 export function vocabularyLesson(state,now=Date.now()) {
  const day=calendarDayKey(now);
- if(state.lesson?.day===day){const current=removeObsoleteReviews(state,state.lesson);const lesson=expandVocabularyTarget(state,{...current,queue:current.queue.map(item=>({...item,introduce:false}))},now);return {...state,lesson:quickVocabularyPlan(lesson,quickToday(state,now))};}
+ if(state.lesson?.day===day){const current=removeObsoleteReviews(state,state.lesson);const lesson=expandVocabularyTarget(state,{...current,queue:current.queue.map(item=>({...item,introduce:false}))},now);return {...state,lesson:bringNewCardsIntoRound(state,quickVocabularyPlan(lesson,quickToday(state,now)))};}
  const selected=vocabularyPortion(state,now);
- return {...state,lesson:quickVocabularyPlan({day,sessionSeconds:Number(state.sessionSeconds)||900,ids:selected.map(({word})=>word.id),queue:selected.map(({word,practiceOnly})=>({id:word.id,...(practiceOnly?{practiceOnly:true}:{})})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false},quickToday(state,now))};
+ return {...state,lesson:quickVocabularyPlan({day,sessionSeconds:Number(state.sessionSeconds)||900,ids:selected.map(({word})=>word.id),newIds:selected.filter(({word})=>!word.attempts).map(({word})=>word.id),queue:selected.map(({word,practiceOnly})=>({id:word.id,...(practiceOnly?{practiceOnly:true}:{})})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false},quickToday(state,now))};
 }
 export function introduceVocabulary(state) {
  const lesson=structuredClone(state.lesson),item=lesson.queue.shift();
