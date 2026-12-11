@@ -14,7 +14,7 @@ export function resetDailyState({stats,lesson,vocabulary},{minutes,now=new Date(
  if(vocabulary){
   const previous=vocabulary.lesson,available=new Set(vocabulary.words.map(word=>word.id));
   const ids=previous?.day===day?[...new Set(previous.ids||[])].filter(id=>available.has(id)):[];
-  nextVocabulary={...vocabulary,lesson:ids.length?{day,ids,queue:ids.map(id=>({id})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false}:null};
+  nextVocabulary={...vocabulary,lesson:ids.length?{day,ids,queue:ids.map(id=>({id,developerReplay:true})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false}:null};
  }
  return {stats:nextStats,lesson:nextLesson,vocabulary:nextVocabulary};
 }

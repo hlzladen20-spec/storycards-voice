@@ -1,5 +1,5 @@
 import {LANGUAGE_COURSES} from './language-courses.js';
-import {initialVocabulary,personalVocabulary,importConversationVocabulary,addVocabulary,vocabularyLesson,additionalVocabularyLesson,rateVocabulary,finishVocabulary,vocabularyProgress,vocabularyKnown,vocabularyNeedsRepeat,vocabularyTotalMs,setVocabularySettings,VOCABULARY_SECONDS} from './vocabulary.js';
+import {initialVocabulary,personalVocabulary,importConversationVocabulary,addVocabulary,vocabularyLesson,additionalVocabularyLesson,hasMoreVocabulary,rateVocabulary,finishVocabulary,vocabularyProgress,vocabularyKnown,vocabularyNeedsRepeat,vocabularyTotalMs,setVocabularySettings,VOCABULARY_SECONDS} from './vocabulary.js';
 import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
@@ -69,7 +69,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const planned=personal.fillDailyLimit?vocabularyLesson(personal):personal,lesson=planned.lesson,done=vocabularyDailyProgress(planned).done;
   button.classList[done?'add':'remove']('is-complete');
   button.querySelector('strong').textContent=done?'Vokabeltrainer ✓':'Vokabeltrainer';
-  button.querySelector('small').textContent=done?(lesson.closed?'Tagesrunde geschafft! Freiwillig weiterlernen.':'Tagesziel geschafft · Zusatzrunde fortsetzen.'):'Aufdecken, vergleichen und üben';
+  button.querySelector('small').textContent=done?(lesson.closed?(hasMoreVocabulary(planned)?'Tagesrunde geschafft! Freiwillig weiterlernen.':'Tagesrunde geschafft!'):'Tagesziel geschafft · Zusatzrunde fortsetzen.'):'Aufdecken, vergleichen und üben';
   coursePicker?.refresh();
  }
  function line(text,tag='p'){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -158,7 +158,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   $('.vocab-reveal').hidden=ended||Boolean(answerCard);
   $('.vocab-ratings').hidden=ended||!answerCard;
   $('.vocab-ratings').setAttribute('aria-label',assessment?'Vokabel bewerten':'Wie sicher war deine Antwort?');
-  $('.vocab-continue').hidden=!ended || !state.words.length || noOpenAssessmentWords;
+  const canContinue=ended&&hasMoreVocabulary(state);
+  $('.vocab-continue').hidden=!canContinue;
   $('.vocab-continue').textContent=assessment?'Weitere Wörter abfragen →':'Weiterlernen →';
   $('.vocab-open-personal').hidden=!assessment || !ended;
   $('.vocab-discover').hidden=!ended||assessment||course.target!=='en'||state.words.some(word=>!word.courseId&&!word.attempts);
@@ -171,7 +172,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     return;
    }
    $('.vocab-word').replaceChildren(line(!state.words.length?'Noch keine persönlichen Kurzsätze':state.lesson.activeMs>=vocabularySessionSeconds(state)*1000?'Deine Lernzeit ist geschafft!':'Runde geschafft!','h3'));
-   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':'Dein SRS-Plan ist gespeichert. Mit „Weiterlernen“ startest du freiwillig eine weitere Runde – schwierige Karten zuerst.')+(targetShortfall()?' '+targetShortfall():'');return;
+   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?'Weitere Vokabeln stehen für dich bereit.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
   }
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){

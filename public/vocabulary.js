@@ -110,13 +110,14 @@ export function vocabularyCandidates(state){
   return isVocabularyAssessment(state)?!word.lastRating:!word.assessmentSentencePending&&!word.assessmentSentenceId&&vocabularyNeedsRepeat(word);
  });
 }
-function removeObsoleteReviews(state,lesson){
+function removeObsoleteReviews(state,lesson,now){
  const assessment=isVocabularyAssessment(state);
  const completed=new Set(state.words.filter(word=>word.courseId&&
   (assessment?Boolean(word.lastRating):word.assessmentSentencePending||word.assessmentSentenceId||!vocabularyNeedsRepeat(word))).map(word=>word.id));
  const queued=[...lesson.queue,...(lesson.quickDeferred||[])];
  const dueRetries=new Set(state.words.filter(vocabularyNeedsRepeat).map(word=>word.id));
- const obsolete=new Set(queued.filter(item=>completed.has(item.id)||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
+ const future=new Set(state.words.filter(word=>word.attempts>0&&word.nextReviewAt>now&&!vocabularyNeedsRepeat(word)).map(word=>word.id));
+ const obsolete=new Set(queued.filter(item=>completed.has(item.id)||future.has(item.id)&&!item.developerReplay||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
  if(!obsolete.size)return lesson;
  const rated=new Set(lesson.rated||[]);
  const keepPlanned=id=>!obsolete.has(id)||rated.has(id);
@@ -150,13 +151,10 @@ function vocabularyPortion(state,now,excluded=[]){
  const picked=orderedFresh.filter(newConversationCard).slice(0,cap);
  const fresh=orderedFresh.filter(word=>!newConversationCard(word)).slice(0,newLimit);
  const reviewSlots=cap-picked.length-Math.min(fresh.length,state.fillDailyLimit?freshShare(cap):0,cap-picked.length);
- const selected=[...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots)].slice(0,cap).map(word=>({word,practiceOnly:false}));
- if(state.fillDailyLimit&&selected.length<cap){
-  const used=new Set(selected.map(item=>item.word.id));
-  const early=candidates.filter(w=>!blocked.has(w.id)&&!used.has(w.id)&&w.attempts>0).sort((a,b)=>(a.nextReviewAt||0)-(b.nextReviewAt||0)||(a.lastReviewedAt||0)-(b.lastReviewedAt||0));
-  selected.push(...early.slice(0,cap-selected.length).map(word=>({word,practiceOnly:true})));
- }
- return selected;
+ return [...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots)].slice(0,cap).map(word=>({word,practiceOnly:false}));
+}
+export function hasMoreVocabulary(state,now=Date.now()){
+ return vocabularyPortion(state,now).length>0;
 }
 function bringNewCardsIntoRound(state,lesson){
  if(!state.fillDailyLimit||state.activeCollection||lesson.closed||lesson.queue.length<2)return lesson;
@@ -187,24 +185,17 @@ function expandVocabularyTarget(state,lesson,now){
   ...(lesson.normalIds?{normalIds:expanded}:{}),queue:[...lesson.queue,...additions.map(({word,practiceOnly})=>({id:word.id,practiceOnly}))],closed:false};
 }
 export function additionalVocabularyLesson(state,now=Date.now()) {
- if(state.lesson)state={...state,lesson:removeObsoleteReviews(state,state.lesson)};
+ if(state.lesson)state={...state,lesson:removeObsoleteReviews(state,state.lesson,now)};
  if(state.lesson && !state.lesson.closed && state.lesson.queue.length)return state;
  const day=calendarDayKey(now),same=state.lesson?.day===day;
  const finished=finishVocabulary(state);
- const candidates=vocabularyCandidates(finished);
- const weak=candidates.filter(w=>w.attempts>0 && vocabularyNeedsRepeat(w)).sort((a,b)=>a.nextReviewAt-b.nextReviewAt);
- const due=candidates.filter(w=>w.attempts>0 && vocabularyKnown(w) && w.nextReviewAt<=now).sort((a,b)=>a.nextReviewAt-b.nextReviewAt);
- const fresh=candidates.filter(w=>!w.attempts).slice(0,Math.max(0,Math.min(15,finished.newLimit??3)));
- let selected=[...weak,...due,...fresh].slice(0,Math.max(1,Math.min(50,finished.dailyLimit||15))),practiceOnly=false;
- if(isVocabularyAssessment(finished))selected=vocabularyPortion(finished,now).map(({word})=>word);
- if(!selected.length){selected=candidates.filter(w=>w.attempts>0).sort((a,b)=>(a.lastReviewedAt||0)-(b.lastReviewedAt||0)).slice(0,finished.dailyLimit||15);practiceOnly=true;}
- const previous=finished.lesson,portion=state.fillDailyLimit&&!isVocabularyAssessment(finished)?vocabularyPortion(finished,now):selected.map(word=>({word,practiceOnly}));
+ const previous=finished.lesson,portion=vocabularyPortion(finished,now);
  if(!portion.length)return finished;
  return {...finished,lesson:{day,extraRound:true,countsAsDaily:!vocabularyDailyProgress(finished,new Date(now)).done,sessionSeconds:Number(state.sessionSeconds)||900,previousIds:same?[...new Set([...(previous?.previousIds||[]),...(previous?.ids||[])])]:[],previousRated:same?[...new Set([...(previous?.previousRated||[]),...(previous?.rated||[])])]:[],ids:portion.map(({word})=>word.id),newIds:portion.filter(({word})=>!word.attempts).map(({word})=>word.id),queue:portion.map(({word,practiceOnly})=>({id:word.id,practiceOnly})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false}};
 }
 export function vocabularyLesson(state,now=Date.now()) {
  const day=calendarDayKey(now);
- if(state.lesson?.day===day){const current=removeObsoleteReviews(state,state.lesson);const lesson=expandVocabularyTarget(state,{...current,queue:current.queue.map(item=>({...item,introduce:false}))},now);return {...state,lesson:bringNewCardsIntoRound(state,quickVocabularyPlan(lesson,quickToday(state,now)))};}
+ if(state.lesson?.day===day){const current=removeObsoleteReviews(state,state.lesson,now);const lesson=expandVocabularyTarget(state,{...current,queue:current.queue.map(item=>({...item,introduce:false}))},now);return {...state,lesson:bringNewCardsIntoRound(state,quickVocabularyPlan(lesson,quickToday(state,now)))};}
  const selected=vocabularyPortion(state,now);
  return {...state,lesson:quickVocabularyPlan({day,sessionSeconds:Number(state.sessionSeconds)||900,ids:selected.map(({word})=>word.id),newIds:selected.filter(({word})=>!word.attempts).map(({word})=>word.id),queue:selected.map(({word,practiceOnly})=>({id:word.id,...(practiceOnly?{practiceOnly:true}:{})})),introduced:[],rated:[],retryIds:[],activeMs:0,reviewCount:0,correctCount:0,closed:false},quickToday(state,now))};
 }
