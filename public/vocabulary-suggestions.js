@@ -74,6 +74,18 @@ export function conversationWordStatus(state,key){
  return state.words.some(card=>card.conversationWordKeys?.includes(key))?'saved':null;
 }
 export function restorePendingConversationWords(state,now=Date.now()){
+ // Restore queued work if a saved card survived without its generation request.
+ const pendingKeys=new Set((state.pendingConversationWords||[]).map(entry=>entry.key));
+ const recovered=[];
+ for(const card of state.words){
+  if(!card.conversationExamplePending)continue;
+  const word=card.sourceWord||card.back,meaning=card.example||card.front;
+  const key=conversationWordKey(word,meaning);
+  if(!card.conversationWordKeys?.includes(key)||pendingKeys.has(key))continue;
+  recovered.push({word,meaning,key,context:meaning.slice(0,160)});
+  pendingKeys.add(key);
+ }
+ if(recovered.length)state={...state,pendingConversationWords:[...(state.pendingConversationWords||[]),...recovered]};
  const keys=new Set(state.words.flatMap(card=>card.conversationWordKeys||[]));
  const missing=(state.pendingConversationWords||[]).filter(entry=>!keys.has(entry.key));
  if(!missing.length)return state;

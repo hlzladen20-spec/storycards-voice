@@ -105,6 +105,7 @@ export function vocabularyDailyProgress(state,now=new Date()){
 export function vocabularyCandidates(state){
  const filter=state.activeCollection;
  return state.words.filter(word=>{
+  if(word.conversationExamplePending)return false;
   if(filter&&(word.courseId!==filter.courseId||filter.topicId&&word.topicId!==filter.topicId))return false;
   if(!word.courseId)return true;
   return isVocabularyAssessment(state)?!word.lastRating:!word.assessmentSentencePending&&!word.assessmentSentenceId&&vocabularyNeedsRepeat(word);
@@ -117,7 +118,8 @@ function removeObsoleteReviews(state,lesson,now){
  const queued=[...lesson.queue,...(lesson.quickDeferred||[])];
  const dueRetries=new Set(state.words.filter(vocabularyNeedsRepeat).map(word=>word.id));
  const future=new Set(state.words.filter(word=>word.attempts>0&&word.nextReviewAt>now&&!vocabularyNeedsRepeat(word)).map(word=>word.id));
- const obsolete=new Set(queued.filter(item=>completed.has(item.id)||future.has(item.id)&&!item.developerReplay||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
+ const waiting=new Set(state.words.filter(word=>word.conversationExamplePending).map(word=>word.id));
+ const obsolete=new Set(queued.filter(item=>waiting.has(item.id)||completed.has(item.id)||future.has(item.id)&&!item.developerReplay||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
  if(!obsolete.size)return lesson;
  const rated=new Set(lesson.rated||[]);
  const keepPlanned=id=>!obsolete.has(id)||rated.has(id);
@@ -160,7 +162,7 @@ function bringNewCardsIntoRound(state,lesson){
  if(!state.fillDailyLimit||state.activeCollection||lesson.closed||lesson.queue.length<2)return lesson;
  const ids=lesson.normalIds||lesson.ids,planned=new Set(ids),rated=new Set(lesson.rated||[]);
  const words=new Map(state.words.map(word=>[word.id,word]));
- const fresh=state.words.filter(word=>!word.courseId&&!word.attempts&&!planned.has(word.id));
+ const fresh=state.words.filter(word=>!word.courseId&&!word.conversationExamplePending&&!word.attempts&&!planned.has(word.id));
  const requested=fresh.filter(newConversationCard);
  const alreadyNew=lesson.ids.filter(id=>!words.get(id)?.attempts||rated.has(id)&&lesson.newIds?.includes(id)).length;
  const general=state.newLimit===0?[]:fresh.filter(word=>!newConversationCard(word)).slice(0,Math.max(0,freshShare(lesson.ids.length)-alreadyNew-requested.length));

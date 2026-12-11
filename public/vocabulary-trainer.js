@@ -17,9 +17,10 @@ import {englishVocabularyForm} from './vocabulary-english-form.js';
 import {fixKnownCardTranslations} from './card-translation-fixes.js';
 
 export function newVocabularyLabel(words){
- const count=words.filter(word=>!word.courseId&&!word.attempts).length;
+ const count=words.filter(word=>!word.courseId&&!word.conversationExamplePending&&!word.attempts).length;
  if(count===1)return 'Noch 1 neue Vokabel zu entdecken';
  if(count>1)return 'Noch '+count+' neue Vokabeln zu entdecken';
+ if(words.some(word=>word.conversationExamplePending))return 'Beispielsatz in Vorbereitung';
  return words.some(word=>!word.courseId)?'Alle deine Vokabeln schon einmal geübt':'';
 }
 
@@ -179,7 +180,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     return;
    }
    $('.vocab-word').replaceChildren(line(!state.words.length?'Noch keine persönlichen Kurzsätze':state.lesson.activeMs>=vocabularySessionSeconds(state)*1000?'Deine Lernzeit ist geschafft!':'Runde geschafft!','h3'));
-   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
+   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):state.pendingConversationWords?.length?'Deine gespeicherten Wörter bekommen gerade ihre Beispielsätze.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
   }
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){
@@ -240,7 +241,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     const emptyPersonalRound=!isVocabularyAssessment(next)&&!next.lesson?.ids?.length;
     if(emptyPersonalRound)next.lesson=null;
     storage.save('vocabulary',next);state=next;
-    if(emptyPersonalRound&&!panel.classList.contains('hidden'))render();
+    if(!panel.classList.contains('hidden')&&(emptyPersonalRound||!isVocabularyAssessment(next)&&next.lesson?.closed))render();
     else{renderLists();refreshChoice();onChange();}
     if(entry)document.dispatchEvent?.(new CustomEvent('storycards-conversation-word-saved',{detail:entry.key}));
    }else state=current;
@@ -288,7 +289,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  document.addEventListener('storycards-card-choice-opened',refreshChoice);
  document.addEventListener('storycards-vocabulary-changed',()=>{state=trainerState(storage.load('vocabulary',null));answerCard=null;if(!panel.classList.contains('hidden'))render();else renderLists();void processPendingSentences();});
  new MutationObserver(()=>{if(panel.classList.contains('hidden'))cancelPreparedSpeech();}).observe(panel,{attributeFilter:['class']});
- document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.hidden)cancelPreparedSpeech();});
+ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.hidden)cancelPreparedSpeech();else void processPendingSentences();});
  window.addEventListener('pagehide',()=>{pageSuspended=true;sentenceController?.abort();clearTimeout(sentenceTimer);tick();});
  window.addEventListener('pageshow',()=>{pageSuspended=false;void processPendingSentences();});
  window.addEventListener('online',()=>{sentenceRetries.clear();void processPendingSentences();});
