@@ -16,6 +16,13 @@ import {setupVocabularyCoursePicker} from './vocabulary-course-picker.js';
 import {englishVocabularyForm} from './vocabulary-english-form.js';
 import {fixKnownCardTranslations} from './card-translation-fixes.js';
 
+export function newVocabularyLabel(words){
+ const count=words.filter(word=>!word.courseId&&!word.attempts).length;
+ if(count===1)return 'Noch 1 neue Vokabel zu entdecken';
+ if(count>1)return 'Noch '+count+' neue Vokabeln zu entdecken';
+ return words.some(word=>!word.courseId)?'Alle deine Vokabeln schon einmal geübt':'';
+}
+
 export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChange=()=>{},onDelete=()=>{},getCards=()=>[],getQuickMode=()=>false,exactTarget=false,speech,course=LANGUAGE_COURSES.en}) {
  const coach=()=>speech?.name?.()||'Emma';
  const trainerState=value=>{
@@ -69,7 +76,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const planned=personal.fillDailyLimit?vocabularyLesson(personal):personal,lesson=planned.lesson,done=vocabularyDailyProgress(planned).done;
   button.classList[done?'add':'remove']('is-complete');
   button.querySelector('strong').textContent=done?'Vokabeltrainer ✓':'Vokabeltrainer';
-  button.querySelector('small').textContent=done?(lesson.closed?(hasMoreVocabulary(planned)?'Tagesrunde geschafft! Freiwillig weiterlernen.':'Tagesrunde geschafft!'):'Tagesziel geschafft · Zusatzrunde fortsetzen.'):'Aufdecken, vergleichen und üben';
+  button.querySelector('small').textContent=newVocabularyLabel(personal.words)||(done?(lesson.closed?(hasMoreVocabulary(planned)?'Tagesrunde geschafft! Freiwillig weiterlernen.':'Tagesrunde geschafft!'):'Tagesziel geschafft · Zusatzrunde fortsetzen.'):'Aufdecken, vergleichen und üben');
   coursePicker?.refresh();
  }
  function line(text,tag='p'){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -172,7 +179,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     return;
    }
    $('.vocab-word').replaceChildren(line(!state.words.length?'Noch keine persönlichen Kurzsätze':state.lesson.activeMs>=vocabularySessionSeconds(state)*1000?'Deine Lernzeit ist geschafft!':'Runde geschafft!','h3'));
-   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?'Weitere Vokabeln stehen für dich bereit.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
+   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
   }
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){
