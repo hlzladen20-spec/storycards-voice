@@ -1,3 +1,4 @@
+import {availablePracticeSentences,addPracticeSentences} from './everyday-sentences.js';
 import {LANGUAGE_COURSES} from './language-courses.js';
 import {initialVocabulary,personalVocabulary,importConversationVocabulary,addVocabulary,vocabularyLesson,additionalVocabularyLesson,hasMoreVocabulary,rateVocabulary,finishVocabulary,vocabularyProgress,vocabularyKnown,vocabularyNeedsRepeat,vocabularyTotalMs,setVocabularySettings,VOCABULARY_SECONDS} from './vocabulary.js';
 import {vocabularyIcon} from './card-vocabulary.js';
@@ -45,6 +46,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  <div class="vocab-ratings" role="group" aria-label="Wie sicher war deine Antwort?" hidden><button type="button" data-grade="no" class="secondary">Nochmal</button><button type="button" data-grade="hard" class="secondary">Mit Mühe</button><button type="button" data-grade="yes" class="secondary">Gewusst</button></div>
  <button class="secondary vocab-finish" type="button" hidden>Beenden</button>
  <button class="secondary vocab-open-personal" type="button" hidden>Zum Vokabeltrainer →</button>
+ <button class="primary vocab-fill" type="button" hidden></button>
  <button class="secondary vocab-discover" type="button" hidden>Neue Wörter im Grundwortschatz entdecken</button>
  <button class="primary vocab-continue" type="button" hidden>Weiterlernen →</button>
  </div>
@@ -170,7 +172,16 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   $('.vocab-continue').hidden=!canContinue;
   $('.vocab-continue').textContent=assessment?'Weitere Wörter abfragen →':'Weiterlernen →';
   $('.vocab-open-personal').hidden=!assessment || !ended;
-  $('.vocab-discover').hidden=!ended||assessment||course.target!=='en'||state.words.some(word=>!word.courseId&&!word.attempts);
+  const discover=ended&&!assessment&&!canContinue&&course.target==='en';
+  const missing=Math.max(0,dailyAmount(state.dailyLimit||15,getQuickMode())-vocabularyRoundProgress(state).total);
+  const fillCount=discover&&state.fillDailyLimit&&state.newLimit!==0&&!state.lesson.extraRound?Math.min(missing,availablePracticeSentences(state).length):0;
+  $('.vocab-discover').hidden=!discover;
+  const fill=$('.vocab-fill');
+  fill.hidden=!fillCount;
+  if(fillCount){
+   fill.textContent=fillCount===1?'1 neuen Alltagssatz üben':fillCount+' neue Alltagssätze üben';
+   fill.onclick=()=>{state=addPracticeSentences(state,fillCount);answerCard=null;lastTick=Date.now();render();};
+  }else fill.onclick=null;
   $('.vocab-finish').hidden=!ended;
   if(ended){
    cancelPreparedSpeech();
@@ -180,7 +191,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     return;
    }
    $('.vocab-word').replaceChildren(line(!state.words.length?'Noch keine persönlichen Kurzsätze':state.lesson.activeMs>=vocabularySessionSeconds(state)*1000?'Deine Lernzeit ist geschafft!':'Runde geschafft!','h3'));
-   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):state.pendingConversationWords?.length?'Deine gespeicherten Wörter bekommen gerade ihre Beispielsätze.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.')+(targetShortfall()?' '+targetShortfall():'');return;
+   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):state.pendingConversationWords?.length?'Deine Gesprächswörter sind gespeichert. Ihre geprüften Beispielsätze stehen noch aus.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.');return;
   }
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){
