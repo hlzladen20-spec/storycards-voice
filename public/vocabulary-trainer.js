@@ -141,6 +141,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    const text=line(`${word.front} – ${displayAnswer(word)}`,'span');text.className='vocab-managed-copy';
    if(known||word.courseId||word.conversationWordKeys?.length){const badge=line(known?'✓ Gekonnt':word.conversationExamplePending?'Aus dem Gespräch · Beispielsatz folgt':word.conversationWordKeys?.length?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
    row.append(text);
+   const waiting=word.conversationWordKeys?.find(key=>sentenceRetries.has('chat:'+key));
+   if(waiting&&word.conversationExamplePending){const retry=line('Satz erneut vorbereiten','button');retry.type='button';retry.className='ghost';retry.onclick=()=>{retry.disabled=true;sentenceRetries.delete('chat:'+waiting);void processPendingSentences();};row.append(retry);}
    const remove=line('Entfernen','button');remove.type='button';remove.className='ghost';
    remove.onclick=()=>deleteWord(word.id);
    row.append(remove);list.append(row);
@@ -243,7 +245,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   try{
    const entry=word.entry;
    const sentence=entry
-    ?(await requestVocabularySuggestions({word:entry.word,context:sentenceRetries.has(word.id)?entry.meaning.slice(0,160):entry.context},course.target,{signal:controller.signal}))[0]
+    ?(await requestVocabularySuggestions({word:entry.word,context:entry.context,...(!sentenceRetries.has(word.id)&&entry.example?{example:entry.example}:{})},course.target,{signal:controller.signal}))[0]
     :await requestAssessmentSentence(word,course.target,controller.signal);
    controller.signal.throwIfAborted();
    const current=trainerState(storage.load('vocabulary',null));
@@ -258,7 +260,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    }else state=current;
    sentenceRetries.delete(word.id);
   }catch{
-   if(!pageSuspended)sentenceRetries.set(word.id,Date.now()+60000);
+   if(!pageSuspended){sentenceRetries.set(word.id,Date.now()+60000);renderLists();}
   }finally{
    clearTimeout(timeout);
    sentenceController=null;void processPendingSentences();
@@ -314,9 +316,9 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  document.dispatchEvent?.(new Event('storycards-navigation-updated'));
  return {panel,
   conversationWordStatus:key=>conversationWordStatus(state,key),
-  queueConversationWord(word,meaning,context){
+  queueConversationWord(word,meaning,context,example){
    const current=trainerState(storage.load('vocabulary',null));
-   const next=queueConversationVocabulary(current,word,meaning,context,course.target);
+   const next=queueConversationVocabulary(current,word,meaning,context,course.target,example);
    if(next===current)return;
    storage.save('vocabulary',next);state=next;
    if(next.words!==current.words){renderLists();refreshChoice();onChange();}

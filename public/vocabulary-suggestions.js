@@ -95,13 +95,14 @@ export function restorePendingConversationWords(state,now=Date.now()){
  }));
  return {...state,words:[...state.words,...words]};
 }
-export function queueConversationVocabulary(state,word,meaning,context,language){
+export function queueConversationVocabulary(state,word,meaning,context,language,example){
  const input=vocabularyRequest({word,context}),key=conversationWordKey(word,meaning);
  if(conversationWordStatus(state,key))return state;
  if(language==='en'&&key===conversationWordKey('recommend','empfehlen')){
   return addConversationVocabulary(state,word,meaning,{front:'Kannst du etwas empfehlen?',back:'Can you recommend something?'});
  }
- return restorePendingConversationWords({...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning}]});
+ let draft;try{draft=validateVocabularySuggestion(example,word);}catch{}
+ return restorePendingConversationWords({...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning,...(draft?{example:draft}:{})}]});
 }
 export function finishConversationVocabulary(state,key,draft){
  const pending=state.pendingConversationWords||[],entry=pending.find(item=>item.key===key);

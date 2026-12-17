@@ -48,25 +48,26 @@ export function setupWordTranslation({messages,language,wordStatus,queueWord,req
     const isCurrent=()=>selections.get(message)===status;
     selections.set(message,status);updates.delete(panel);panel.replaceChildren(status);
     try{
-      let meaning=cache.get(key);
-      if(!meaning){
+      let lookup=cache.get(key);
+      if(!lookup){
         const response=await request('/api/translate-word',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({language,word:selected,sentence:sentence.length<=2000?sentence:sentence.slice(Math.max(0,offset-800),Math.max(0,offset-800)+2000)})});
         const data=await response.json();
         if(!response.ok||typeof data.translation!=='string'||!data.translation.trim())throw Error();
-        meaning=data.translation.trim();cache.set(key,meaning);
+        lookup={meaning:data.translation.trim(),example:data.example};cache.set(key,lookup);
       }
+      const {meaning,example}=lookup;
       if(!isCurrent())return;
       const translated=`${selected} → ${meaning}`;
       const saveKey=conversationWordKey(selected,meaning);
       const refresh=()=>{
         const current=wordStatus(saveKey);
         status.textContent=translated+(current==='saved'?' · gespeichert':current==='pending'?' · gespeichert, Beispielsatz folgt':'');
-        button.textContent=current?'✓ In meinen Vokabeln':'Zu meinen Vokabeln';
+        button.textContent=current==='pending'?'Wort gemerkt · Satz in Vorbereitung':current?'✓ In meinen Vokabeln':'Zu meinen Vokabeln';
         button.disabled=Boolean(current);
       };
       button.onclick=()=>{
         try{
-          queueWord(selected,meaning,contextForWord(sentence,offset,selected,meaning));
+          queueWord(selected,meaning,contextForWord(sentence,offset,selected,meaning),example);
           refresh();
         }catch{
           if(isCurrent()){status.textContent=translated+' · Speichern gerade nicht möglich.';button.textContent='Erneut versuchen';button.disabled=false;}

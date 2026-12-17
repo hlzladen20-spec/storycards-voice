@@ -13,6 +13,7 @@ import {setupStreakRewardsUI} from "/streak-rewards-ui.js";
 import { speakingGoal, remainingSpeakingSeconds, addSpeakingSeconds, approveAnotherSpeakingLesson } from "/speaking-goal.js";
 import { setupVocabularyTrainer } from "/vocabulary-trainer.js";
 import {setupWordTranslation} from '/word-translation.js';
+import {conversationNote,previousConversationHint} from '/conversation-memory.js';
 import { conversationMode, conversationModeInstructions } from "/conversation-modes.js";
 import {setupConversationSummary} from '/conversation-summary.js';
 import {setupLearningStrategy} from '/learning-strategy.js';
@@ -436,7 +437,7 @@ function coachInstructions() {
  if(englishCheck)return coachUi(englishCheckInstructions)+coachIdentity(selectedCoachVoice());
  const focus=cleanFocus(learningProfile.focus);
  const weakCards=cards.filter(card=>card.needsPractice || card.lastRating==='no' || card.lastRating==='hard').slice(0,3);
- const personalContext=weakCards.length?` Previously difficult sentences: ${weakCards.map(card=>card.back).join('; ')}. Revisit their meanings naturally in the selected topic, without correcting or drilling each attempt.`:'';
+ const personalContext=(weakCards.length?` Previously difficult sentences: ${weakCards.map(card=>card.back).join('; ')}. Revisit their meanings naturally in the selected topic, without correcting or drilling each attempt.`:'')+(learningProfile.conversationNote?previousConversationHint(learningProfile.conversationNote,$('conversationMode').value):'');
  const focusText=focus.length?` Current learning focus: ${focus.map(item=>`${item.pattern} (${item.practice})`).join('; ')}. Offer natural chances to practise it without forcing a lesson. Use this focus to choose occasional useful corrections, not to correct every attempt.`:'';
  return coachIdentity(selectedCoachVoice())+courseText("You are a friendly English conversation coach for learners from A1 to C2. Prioritise relaxed conversation and the learner's confidence, not sentence-by-sentence correction. Adapt to demonstrated ability. Let the learner finish. Respond to what they MEAN and keep the natural chat going, mainly in English. Give occasional helpful corrections during the conversation: select one important or recurring error that suits the learner's level or saved learning focus, even if its meaning was understandable. Let minor one-off slips pass. For unsolicited corrections, allow at least THREE substantive learner answers between corrections; do not correct in the opening exchange or on consecutive turns, and never invent an error to fill a quota. Give just ONE brief natural corrected phrase, optionally introduced by 'You can say', then respond to the meaning and continue the topic. Do not list errors, routinely polish every sentence, give unsolicited grammar lectures, or require repetition. Save additional useful errors for the written review and personal cards AFTER the conversation. If you genuinely cannot understand the intended meaning, ask ONE neutral clarification question; do not pretend not to understand imperfect wording. Misunderstandings and explicitly requested correction or explanation are exceptions to the spacing rule. Then return to the topic; an isolated request does not enable correction on every following turn. In weakness-training and role-play modes, create useful speaking opportunities without correcting every attempt. Ask one question at a time. Do not end on an assumed ten-minute timer; the app controls duration.",activeCourse)+courseInstruction(activeCourse)+proficiencyCoachInstructions(learningProfile)+focusText+personalContext;
 }
@@ -732,6 +733,8 @@ async function finishSession() {
     const assessment=checkState?.assessment||(data.assessment?.rubricVersion===2?data.assessment:null);
     const report=checkState?checkAssessment(assessment,transcript):null;if(report)report.cardWarning=warning;
     learningProfile=recordProficiency(learningProfile,assessment,{id:evaluationId,transcript,mode:checkState?'niveaucheck':$("conversationMode").value});
+    const note=!checkState&&data.memoryQuote&&conversationNote(data.memoryQuote,transcript,$('conversationMode').value);
+    if(note)learningProfile={...learningProfile,conversationNote:note};
     cards=[...cards,...newCards];rememberFocus(focus);saveCards();recordCompletedSession(totalSeconds);sessionWasEvaluated=true;
     proficiencyUI?.render();
     status.textContent=warning||`${newCards.length} neue Karten sind bereit.`;startButton.disabled=false;startButton.textContent='🎙 Weiter sprechen';
