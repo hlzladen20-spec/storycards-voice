@@ -40,12 +40,17 @@ export function personalVocabulary(state) {
 export function importConversationVocabulary(state,cards,now=Date.now()) {
  let next=state;
  for(const card of cards) {
-  if(card.source!=='conversation' || !isShortVocabulary(card) || card.lastRating==='yes' || card.knownStreak>0 || (state.ignoredSourceIds||[]).includes(card.id) || (state.ignoredPhrases||[]).includes(phraseKey(card)))continue;
+  const usable=isShortVocabulary(card)||card.translationReviewed===true&&['front','back'].every(side=>{
+   const text=card[side]?.trim();
+   return text&&text.length<=120&&text.split(/\s+/).length>=2&&text.split(/\s+/).length<=12;
+  });
+  if(card.source!=='conversation' || !usable || card.lastRating==='yes' || card.knownStreak>0 || (state.ignoredSourceIds||[]).includes(card.id) || (state.ignoredPhrases||[]).includes(phraseKey(card)))continue;
   if(next.words.some(w=>w.sourceCardId===card.id || (w.front.toLowerCase()===card.front.trim().toLowerCase() && w.back.toLowerCase()===card.back.trim().toLowerCase())))continue;
-  next=addVocabulary(next,card.front,card.back,'',now);
-  next.words[next.words.length-1].sourceCardId=card.id;
+  const word={id:crypto.randomUUID(),sourceCardId:card.id,front:card.front.trim(),back:card.back.trim(),example:'',stage:0,attempts:0,nextReviewAt:now};
+  if(card.translationReviewed===true)Object.assign(word,{source:'conversation-difficulty',addedAt:now});
+  next={...next,words:[...next.words,word]};
  }
- if(next!==state && next.lesson?.ids.length===0)next={...next,lesson:null};
+ if(next!==state && next.lesson?.ids?.length===0)next={...next,lesson:null};
  return next;
 }
 export function vocabularyProgress(state) {
@@ -139,7 +144,8 @@ function mixedTopicWords(words,candidates){
  for(let index=0;mixed.length<words.length;index++)for(const items of topics)if(items[index])mixed.push(items[index]);
  return mixed;
 }
-const newConversationCard=word=>!word.attempts&&Boolean(word.conversationWordKeys?.length);
+const newConversationCard=word=>!word.attempts&&(word.conversationWordKeys?.length||word.source==='conversation-difficulty');
+const conversationOrder=(a,b)=>Number(Boolean(b.conversationWordKeys?.length))-Number(Boolean(a.conversationWordKeys?.length))||(b.addedAt||0)-(a.addedAt||0);
 const freshShare=cap=>Math.ceil(cap/3);
 function vocabularyPortion(state,now,excluded=[]){
  const blocked=new Set(excluded),cap=Math.max(1,Math.min(50,state.dailyLimit||15));
@@ -150,7 +156,7 @@ function vocabularyPortion(state,now,excluded=[]){
   ?mixedTopicWords(freshOptions,state.words.filter(word=>word.courseId===state.activeCollection.courseId))
   :freshOptions;
  const newLimit=isVocabularyAssessment(state)?cap:state.newLimit===0?0:state.fillDailyLimit?cap:Math.max(0,Math.min(15,state.newLimit??3));
- const picked=orderedFresh.filter(newConversationCard).slice(0,cap);
+ const picked=orderedFresh.filter(newConversationCard).sort(conversationOrder).slice(0,cap);
  const fresh=orderedFresh.filter(word=>!newConversationCard(word)).slice(0,newLimit);
  const reviewSlots=cap-picked.length-Math.min(fresh.length,state.fillDailyLimit?freshShare(cap):0,cap-picked.length);
  return [...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots)].slice(0,cap).map(word=>({word,practiceOnly:false}));
@@ -163,19 +169,28 @@ function bringNewCardsIntoRound(state,lesson){
  const ids=lesson.normalIds||lesson.ids,planned=new Set(ids),rated=new Set(lesson.rated||[]);
  const words=new Map(state.words.map(word=>[word.id,word]));
  const fresh=state.words.filter(word=>!word.courseId&&!word.conversationExamplePending&&!word.attempts&&!planned.has(word.id));
- const requested=fresh.filter(newConversationCard);
+ const requested=fresh.filter(newConversationCard).sort(conversationOrder);
  const alreadyNew=lesson.ids.filter(id=>!words.get(id)?.attempts||rated.has(id)&&lesson.newIds?.includes(id)).length;
  const general=state.newLimit===0?[]:fresh.filter(word=>!newConversationCard(word)).slice(0,Math.max(0,freshShare(lesson.ids.length)-alreadyNew-requested.length));
  const incoming=[...requested,...general];
- const slots=lesson.queue.slice(1).filter(item=>!item.retry&&!rated.has(item.id)&&words.get(item.id)?.attempts>0)
-  .sort((a,b)=>Number(Boolean(b.practiceOnly))-Number(Boolean(a.practiceOnly)));
+ const slots=lesson.queue.slice(1).filter(item=>!item.retry&&!rated.has(item.id)&&words.has(item.id)&&!vocabularyNeedsRepeat(words.get(item.id)))
+  .sort((a,b)=>Number(Boolean(newConversationCard(words.get(a.id))))-Number(Boolean(newConversationCard(words.get(b.id))))||Number(Boolean(b.practiceOnly))-Number(Boolean(a.practiceOnly))||conversationOrder(words.get(b.id),words.get(a.id)));
  if(!incoming.length||!slots.length)return lesson;
- const replacements=new Map(slots.slice(0,incoming.length).map((item,index)=>[item.id,incoming[index].id]));
+ const replacements=new Map();
+ for(const candidate of incoming){
+  const slot=slots.find(item=>{
+   const word=words.get(item.id);
+   if(replacements.has(item.id))return false;
+   return newConversationCard(candidate)?!newConversationCard(word)||conversationOrder(candidate,word)<0:word.attempts>0;
+  });
+  if(slot)replacements.set(slot.id,candidate.id);
+ }
+ if(!replacements.size)return lesson;
  const queue=lesson.queue.filter(item=>!replacements.has(item.id));
  queue.splice(1,0,...[...replacements.values()].map(id=>({id,introduce:false})));
  const replaceIds=values=>values.map(id=>replacements.get(id)||id);
  return {...lesson,queue,ids:replaceIds(lesson.ids),...(lesson.normalIds?{normalIds:replaceIds(ids)}:{}),
-  newIds:[...(lesson.newIds||lesson.ids.filter(id=>!words.get(id)?.attempts)),...replacements.values()]};
+  newIds:[...new Set([...(lesson.newIds||lesson.ids.filter(id=>!words.get(id)?.attempts)).filter(id=>!replacements.has(id)),...replacements.values()])]};
 }
 function expandVocabularyTarget(state,lesson,now){
  if(!state.fillDailyLimit)return lesson;

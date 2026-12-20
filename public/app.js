@@ -730,6 +730,7 @@ async function finishSession() {
   const checkState=englishCheck,evaluationId=String(checkState?.id||startedAt),totalSeconds=(checkState?(checkState.previousSeconds||0):continuedSpeakingSeconds)+sessionCountedSeconds;
   const completeEvaluation=(data,warning='')=>{
     const newCards=normaliseCards(data.cards),focus=cleanFocus(data.focus);
+    const addedVocabulary=newCards.length?vocabularyTrainer.importReviewedCards(newCards):0;
     const assessment=checkState?.assessment||(data.assessment?.rubricVersion===2?data.assessment:null);
     const report=checkState?checkAssessment(assessment,transcript):null;if(report)report.cardWarning=warning;
     learningProfile=recordProficiency(learningProfile,assessment,{id:evaluationId,transcript,mode:checkState?'niveaucheck':$("conversationMode").value});
@@ -739,12 +740,13 @@ async function finishSession() {
     proficiencyUI?.render();
     status.textContent=warning||`${newCards.length} neue Karten sind bereit.`;startButton.disabled=false;startButton.textContent='🎙 Weiter sprechen';
     showSummary(newCards,focus,data.review,totalSeconds);
+    if(addedVocabulary>0)$('summaryText').textContent+=addedVocabulary===1?' Ein neuer Übungssatz ist in deinem Vokabeltrainer.':` ${addedVocabulary} neue Übungssätze sind in deinem Vokabeltrainer.`;
     proficiencyUI?.renderCheckResult(checkState?evaluationId:null,report);
     englishCheck=null;proficiencyUI?.renderCheckProgress(null);
   };
   let responseDecoded=false;
   try {
-    const response=await fetch('/api/flashcards',{method:'POST',signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json'},body:JSON.stringify({language:activeCourse.target,mode:englishCheck?'niveaucheck':$('conversationMode').value,transcript})});
+    const response=await fetch('/api/flashcards',{method:'POST',signal:AbortSignal.timeout(75000),headers:{'Content-Type':'application/json'},body:JSON.stringify({language:activeCourse.target,mode:englishCheck?'niveaucheck':$('conversationMode').value,transcript})});
     const data=await response.json();if(!response.ok)throw new Error(typeof data.error==='string'?data.error:'Die Auswertung konnte nicht geladen werden.');
     if(!Array.isArray(data.cards))throw new Error('Die Karten-Antwort konnte nicht gelesen werden.');
     responseDecoded=true;

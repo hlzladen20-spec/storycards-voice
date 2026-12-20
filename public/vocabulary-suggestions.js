@@ -27,7 +27,7 @@ export function cleanVocabularySuggestions(output,word){
 export async function requestVocabularySuggestions(input,language,{signal,request=authenticatedFetch}={}){
  const response=await request('/api/vocabulary-suggestion',{method:'POST',headers:{'Content-Type':'application/json'},signal,body:JSON.stringify({...input,language})});
  const output=await response.json();
- if(!response.ok)throw Error(output.error||'Der Satz konnte nicht erstellt werden.');
+ if(!response.ok)throw Object.assign(Error(output.error||'Der Satz konnte nicht erstellt werden.'),{status:response.status});
  return cleanVocabularySuggestions(output,input.word);
 }
 const timeExamples={
@@ -69,8 +69,11 @@ export function addSuggestedVocabulary(state,word,draft,now=Date.now()){
 export function conversationWordKey(word,meaning){
  return JSON.stringify([word,meaning].map(text=>text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')));
 }
+export function conversationContextKey(word,context){
+ return 'context:'+conversationWordKey(word,context);
+}
 export function conversationWordStatus(state,key){
- if(state.pendingConversationWords?.some(entry=>entry.key===key))return 'pending';
+ if(state.pendingConversationWords?.some(entry=>entry.key===key||entry.contextKey===key))return 'pending';
  return state.words.some(card=>card.conversationWordKeys?.includes(key))?'saved':null;
 }
 export function restorePendingConversationWords(state,now=Date.now()){
@@ -79,38 +82,51 @@ export function restorePendingConversationWords(state,now=Date.now()){
  const recovered=[];
  for(const card of state.words){
   if(!card.conversationExamplePending)continue;
-  const word=card.sourceWord||card.back,meaning=card.example||card.front;
-  const key=conversationWordKey(word,meaning);
+  const word=card.sourceWord||card.back,meaning=card.example||card.front||'';
+  const key=card.conversationWordKeys?.[0]||conversationWordKey(word,meaning);
   if(!card.conversationWordKeys?.includes(key)||pendingKeys.has(key))continue;
-  recovered.push({word,meaning,key,context:meaning.slice(0,160)});
+  recovered.push({word,meaning,key,context:card.conversationContext||meaning.slice(0,160),contextKey:card.conversationWordKeys.find(k=>k.startsWith('context:'))});
   pendingKeys.add(key);
  }
  if(recovered.length)state={...state,pendingConversationWords:[...(state.pendingConversationWords||[]),...recovered]};
  const keys=new Set(state.words.flatMap(card=>card.conversationWordKeys||[]));
  const missing=(state.pendingConversationWords||[]).filter(entry=>!keys.has(entry.key));
  if(!missing.length)return state;
- const words=missing.map(({word,meaning,key})=>({
+ const words=missing.map(({word,meaning,key,context,contextKey,addedAt})=>({
   id:'chat-word:'+key,front:meaning.slice(0,160).trim(),back:word,example:meaning,source:'conversation-word',
-  sourceWord:word,conversationWordKeys:[key],conversationExamplePending:true,stage:0,attempts:0,nextReviewAt:now
+  sourceWord:word,conversationWordKeys:[...new Set([key,contextKey].filter(Boolean))],conversationContext:context,conversationExamplePending:true,addedAt:addedAt||now,stage:0,attempts:0,nextReviewAt:now
  }));
  return {...state,words:[...state.words,...words]};
 }
-export function queueConversationVocabulary(state,word,meaning,context,language,example){
- const input=vocabularyRequest({word,context}),key=conversationWordKey(word,meaning);
- if(conversationWordStatus(state,key))return state;
+export function queueConversationVocabulary(state,word,meaning,context,language,example,contextKey){
+ const input=vocabularyRequest({word,context});
+ const key=meaning?conversationWordKey(word,meaning):contextKey||conversationContextKey(word,context);
+ if(conversationWordStatus(state,key)||contextKey&&conversationWordStatus(state,contextKey))return state;
  if(language==='en'&&key===conversationWordKey('recommend','empfehlen')){
   return addConversationVocabulary(state,word,meaning,{front:'Kannst du etwas empfehlen?',back:'Can you recommend something?'});
  }
  let draft;try{draft=validateVocabularySuggestion(example,word);}catch{}
- return restorePendingConversationWords({...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning,...(draft?{example:draft}:{})}]});
+ return restorePendingConversationWords({...state,pendingConversationWords:[...(state.pendingConversationWords||[]),{...input,key,meaning,contextKey,addedAt:Date.now(),...(draft?{example:draft}:{})}]});
 }
 export function finishConversationVocabulary(state,key,draft){
  const pending=state.pendingConversationWords||[],entry=pending.find(item=>item.key===key);
  if(!entry)return state;
  const saved=state.words.find(card=>card.conversationExamplePending&&card.conversationWordKeys?.includes(key));
- const {front,back}=validateVocabularySuggestion(draft,entry.word);
- const next=saved?{...state,words:state.words.map(card=>card===saved?{...card,front,back,conversationExamplePending:false}:card)}
-  :addConversationVocabulary(state,entry.word,entry.meaning,draft);
+ const {front,back,meaning}=validateVocabularySuggestion(draft,entry.word);
+ const label=entry.meaning||meaning;
+ const keys=[...new Set([key,entry.contextKey,label&&conversationWordKey(entry.word,label)].filter(Boolean))];
+ const samePair=state.words.find(card=>card!==saved&&!card.courseId&&conversationWordKey(card.front,card.back)===conversationWordKey(front,back));
+ // A newly prepared example may match an existing, already reviewed card.
+ let next=state;
+ if(samePair){
+  next={...state,words:state.words.filter(card=>card!==saved).map(card=>card===samePair?{...card,conversationWordKeys:[...new Set([...(card.conversationWordKeys||[]),...keys])]}:card)};
+ }else if(saved){
+  const {conversationContext,...ready}=saved;
+  next={...state,words:state.words.map(card=>card===saved?{...ready,front,back,example:label,conversationWordKeys:keys,conversationExamplePending:false}:card)};
+ }else{
+  next=addConversationVocabulary(state,entry.word,label,draft);
+  next={...next,words:next.words.map(card=>card.conversationWordKeys?.includes(conversationWordKey(entry.word,label))?{...card,conversationWordKeys:[...new Set([...card.conversationWordKeys,...keys])]}:card)};
+ }
  return {...next,pendingConversationWords:pending.filter(item=>item.key!==key)};
 }
 export function addConversationVocabulary(state,word,meaning,draft,now=Date.now()){
@@ -121,8 +137,9 @@ export function addConversationVocabulary(state,word,meaning,draft,now=Date.now(
  if(samePair){
   return {...state,words:state.words.map(card=>card===samePair?{...card,conversationWordKeys:[...(card.conversationWordKeys||[]),key]}:card)};
  }
- const next=addVocabulary(state,front,back,meaning,now);
- next.words[next.words.length-1]={...next.words.at(-1),source:'conversation-word',sourceWord:word,conversationWordKeys:[key]};
+ // Catalogue cards and the personal trainer have independent schedules.
+ const card={id:crypto.randomUUID(),front,back,example:meaning,stage:0,attempts:0,nextReviewAt:now,source:'conversation-word',sourceWord:word,addedAt:now,conversationWordKeys:[key]};
+ const next={...state,words:[...state.words,card]};
  if(!isVocabularyAssessment(next)&&!next.lesson?.ids?.length)next.lesson=null;
  return next;
 }
