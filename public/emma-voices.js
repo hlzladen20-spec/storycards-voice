@@ -8,8 +8,17 @@ export function coachText(text,voice='marin'){
  const name=coachName(voice),possessive=/[sxz]$/i.test(name)?name+'’':name+'s';
  return text.replace(/\bEmmas\b/g,possessive).replace(/\bEmma\b/g,name);
 }
+// Spoken pace belongs in the instructions: the audio.output.speed setting re-times the
+// generated audio afterwards and makes the voice sound tinny.
+export const SPEAKING_STYLE=' Speaking style: talk calmly and clearly, a little slower than in everyday conversation, in a warm and natural voice with short pauses between sentences. Keep this pace the whole time. ';
+// Instructions for one response replace the session's, so they need the pace again.
+export function keepPace(event){
+ const text=event?.response?.instructions;
+ if(typeof text!=='string'||text.includes(SPEAKING_STYLE))return event;
+ return {...event,response:{...event.response,instructions:text+SPEAKING_STYLE}};
+}
 export function coachIdentity(voice='marin'){
- const name=coachName(voice);return ` Your name is ${name}. Use ${name} consistently for your identity, including greetings, self-introductions and farewells. Keep this identity throughout the conversation. `;
+ const name=coachName(voice);return ` Your name is ${name}. Do not say your own name and do not introduce yourself, in greetings, later replies or after a reconnection. Begin every reply directly with what you want to tell the learner. Say your name only if the learner asks who you are. Keep this identity throughout the conversation. `+SPEAKING_STYLE;
 }
 export function applyCoachLabels(root,voice='marin'){
  const name=coachName(voice);

@@ -1,3 +1,4 @@
+import {SPEAKING_STYLE} from './emma-voices.js';
 // Finishing a check is a model request, not proof of a level. Validate the
 // learner's actual transcript before closing; the final assessment runs later.
 import {checkAssessment,checkAreas,checkBands,checkSkills} from './check-assessment.js';
@@ -17,7 +18,7 @@ export function createCheckCompletion({isActive,getTranscript,send,onComplete,sc
   cancel(timer);timer=null;const call=pending;pending=null;
   send({type:'conversation.item.create',item:{type:'function_call_output',call_id:call.id,output:JSON.stringify({accepted,missing:report.missing.map(item=>({code:item.code,message:item.message})),message:accepted?'The app will close the check now.':'Continue with the diagnostic follow-up; do not announce a score or goodbye.'})}});
   if(accepted){done=true;onComplete(pendingAssessment(call.input));}
-  else send({type:'response.create',response:{instructions:'Continue the language check. '+report.missing.map(item=>item.instruction).join(' ')+' Ask only ONE useful diagnostic question now, adapting its difficulty. Do not announce a score or goodbye. Use verbatim quotes when calling the completion tool again.'}});
+  else send({type:'response.create',response:{instructions:'Continue the language check. '+report.missing.map(item=>item.instruction).join(' ')+' Ask only ONE useful diagnostic question now, adapting its difficulty. Do not announce a score or goodbye. Use verbatim quotes when calling the completion tool again.'+SPEAKING_STYLE}});
  }
  return {observe(event){
   if(disposed || done || !isActive())return;
