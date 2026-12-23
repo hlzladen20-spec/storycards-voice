@@ -23,7 +23,11 @@ const paths={
   check:'<path d="m5 12 4 4L19 6"/>',
   play:'<path d="m9 5 11 7-11 7z"/>',
   pause:'<path d="M9 5v14m6-14v14"/>',
-  close:'<path d="m6 6 12 12M18 6 6 18"/>'
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  bed:'<path d="M3 6v14m0-5h18v5M7 11h.1M11 15v-4h6a4 4 0 0 1 4 4"/>',
+  boat:'<path d="M3 16h18l-3 4H6zM12 16V3l6 10h-6M10 7l-4 6h4"/>',
+  taxi:'<path d="M3 17v-5l2-5h14l2 5v5M3 12h18M9 7V4h6v3M9 17h6"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+  pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>'
 };
 
 export const topicIconNames={alltag:'cup',beruf:'briefcase',reisen:'plane',schwaechen:'target',einkaufen:'basket',politik:'civic',essen:'food',ueberraschung:'dice',rollenspiel:'speech'};

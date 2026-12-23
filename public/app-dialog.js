@@ -5,7 +5,7 @@ let activeDialog=null;
 // A second simultaneous request is declined, never silently approved.
 export function confirmDialog(options){return showDialog(typeof options==='string'?{message:options}:options);}
 export function noticeDialog(options){return showDialog({...(typeof options==='string'?{message:options}:options),cancelText:null,confirmText:'Verstanden'});}
-export function chooseDialog(options){return showDialog({...options,confirmText:null,cancelText:'Zurück zum Gespräch'});}
+export function chooseDialog(options){return showDialog({...options,confirmText:null,cancelText:options.cancelText||'Zurück zum Gespräch'});}
 
 function showDialog({title='Ein kurzer Hinweis',message='',items=[],note='',confirmText='Weiter',cancelText='Abbrechen',danger=false,choices=[],selected=''}={}){
  if(activeDialog)return Promise.resolve(false);
@@ -28,8 +28,9 @@ function showDialog({title='Ein kurzer Hinweis',message='',items=[],note='',conf
     const choiceIcon=document.createElement('span');choiceIcon.className='app-choice-icon';choiceIcon.setAttribute('aria-hidden','true');choiceIcon.innerHTML=interfaceIcon(choice.iconName);
     const label=document.createElement('strong');label.textContent=choice.label;
     const hint=document.createElement('small');hint.textContent=choice.hint||'';
-    const check=document.createElement('span');check.className='app-choice-check';check.setAttribute('aria-hidden','true');check.textContent=choice.value===selected?'✓':'';
-    button.append(choiceIcon,label,hint,check);grid.append(button);choiceButtons.push({button,value:choice.value});
+    const check=document.createElement('span');check.className='app-choice-check';check.setAttribute('aria-hidden','true');check.textContent=choice.value===selected&&choice.done===undefined?'✓':'';
+    button.append(choiceIcon,label,hint,check);
+    if(choice.done){const done=document.createElement('span');done.className='app-choice-done';done.textContent='✓ Geübt';button.append(done);}grid.append(button);choiceButtons.push({button,value:choice.value});
    }content.append(grid);
   }
   if(note){const text=document.createElement('p');text.className='app-dialog-note';text.textContent=note;content.append(text);}

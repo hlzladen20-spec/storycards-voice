@@ -1,4 +1,4 @@
-const CACHE = "storycards-shell-word-courses-v114";
+const CACHE = "storycards-shell-word-courses-v116";
 const SHELL = ["/language-courses.js", "/language-ui.js", "/language-courses.css", "/", "/index.html", "/styles.css", "/cards-design.css", "/cards-design.js", "/card-manager.css", "/card-manager.js", "/learning-storage.js", "/account-data.js", "/cloud-account.js", "/cloud-account.css", "/vendor/supabase.js", "/app.js", "/cards.js", "/fsrs.mjs", "/manifest.webmanifest", "/icon.svg"];
 SHELL.push('/natural-premium.css','/interface-icons.js','/navigation.js','/navigation.css');
 SHELL.push('/streak-rewards.js','/streak-rewards-ui.js','/streak-rewards.css');
@@ -30,6 +30,8 @@ SHELL.push('/statistics-layout.css');
 SHELL.push('/statistics-learned.js');
 SHELL.push('/app-dialog.js','/app-dialog.css');
 SHELL.push('/conversation-topic-picker.js');
+SHELL.push('/travel-situations.js');
+SHELL.push('/story.js','/story-core.js','/story.css');
 SHELL.push('/emma-voices.js','/check-completion.js');
 SHELL.push('/check-assessment.js');
 SHELL.push('/vocabulary-creator.js','/vocabulary-suggestions.js','/card-translation-fixes.js');

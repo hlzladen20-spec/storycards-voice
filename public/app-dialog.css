@@ -27,6 +27,8 @@ body:has(.app-dialog-overlay){overflow:hidden;overscroll-behavior:none}
 .app-dialog-option .app-choice-check{position:absolute;top:10px;right:11px;color:#147d66;font-weight:850}
 .app-dialog-option:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:30px minmax(0,1fr);align-content:center;min-height:76px;column-gap:9px;padding-right:30px}
 .app-dialog-option:last-child:nth-child(odd) .app-choice-icon{grid-row:span 2;align-self:center}
+.app-dialog-option .app-choice-done{justify-self:start;padding:2px 9px;border-radius:999px;background:#16816a;color:#fff;font-size:.7rem;font-weight:750}
+.app-dialog-option:last-child:nth-child(odd) .app-choice-done{grid-column:2}
 .app-dialog-option:hover{background:#edf5e9}.app-dialog-option:focus-visible{outline:3px solid #68b69b;outline-offset:2px}
 .app-dialog-choice .app-dialog-actions{margin-top:14px}
 .conversation-topbar:has(.topic-picker-trigger){grid-template-columns:42px minmax(0,1fr) auto}
