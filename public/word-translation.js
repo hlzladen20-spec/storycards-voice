@@ -28,8 +28,10 @@ function contextForWord(sentence,offset,word,meaning){
   return prefix+sentence.slice(start,start+length);
 }
 
-export function setupWordTranslation({messages,language,wordStatus,queueWord,request=fetch}){
+export function setupWordTranslation({messages,language,wordStatus,queueWord,removeWord,request=fetch}){
   const cache=new Map(),selections=new WeakMap(),updates=new WeakMap();
+  // Cards this conversation created (they can be taken back) and words taken back.
+  const created=new Map(),dismissed=new Set();
   messages.querySelectorAll('.message').forEach(prepare);
   new MutationObserver(() => messages.querySelectorAll('.message').forEach(prepare)).observe(messages,{childList:true});
   document.addEventListener('storycards-conversation-word-saved',()=>{
@@ -67,22 +69,31 @@ export function setupWordTranslation({messages,language,wordStatus,queueWord,req
       if(!isCurrent())return;
       const translated=meaning?`${selected} → ${meaning}`:`${selected} · ${failure}`;
       const button=document.createElement('button');button.type='button';button.className='word-translation-save';
+      const stored=()=>wordStatus(contextKey)||(meaning&&wordStatus(conversationWordKey(selected,meaning)));
+      const takeBack=()=>Boolean(removeWord&&created.has(key)&&stored());
       const refresh=()=>{
-        const current=wordStatus(contextKey)||(meaning&&wordStatus(conversationWordKey(selected,meaning)));
-        status.textContent=translated+(current==='saved'?' · gespeichert':current==='pending'?' · gespeichert, Beispielsatz folgt':'');
-        button.textContent=current==='pending'?'Wort gemerkt · Satz in Vorbereitung':current?'✓ In meinen Vokabeln':'Zu meinen Vokabeln';
-        button.disabled=Boolean(current);
+        const current=stored();
+        status.textContent=translated+(current==='saved'?' · im Vokabeltrainer':current==='pending'?' · gespeichert, Beispielsatz folgt':'');
+        button.textContent=takeBack()?'Wieder entfernen':current?'✓ In meinen Vokabeln':'Zu meinen Vokabeln';
+        button.disabled=Boolean(current)&&!takeBack();
       };
-      button.onclick=()=>{
+      const save=()=>{
         try{
-          queueWord(selected,meaning,contextForWord(sentence,offset,selected,meaning),example,contextKey);
+          const id=queueWord(selected,meaning,contextForWord(sentence,offset,selected,meaning),example,contextKey);
+          if(id)created.set(key,id);
+          dismissed.delete(key);
           refresh();
         }catch(error){
           if(!isCurrent())return;
-          if(wordStatus(contextKey)||(meaning&&wordStatus(conversationWordKey(selected,meaning)))){refresh();return;}
+          if(stored()){refresh();return;}
           const reason=error.name==='QuotaExceededError'?'Der Gerätespeicher für StoryCards ist voll. Sichere deinen Lernstand unter „Konto & Sicherung“.':error.name==='SecurityError'?'Dein Browser erlaubt StoryCards gerade keinen Gerätespeicher.':'Das Wort konnte auf diesem Gerät nicht gespeichert werden.';
           status.textContent=translated+' · '+reason;button.textContent='Erneut versuchen';button.disabled=false;
         }
+      };
+      button.onclick=()=>{
+        if(!takeBack()){save();return;}
+        try{removeWord(created.get(key));created.delete(key);dismissed.add(key);refresh();}
+        catch{status.textContent=translated+' · Entfernen hat gerade nicht geklappt.';}
       };
       updates.set(panel,refresh);
       panel.append(button);
@@ -91,6 +102,7 @@ export function setupWordTranslation({messages,language,wordStatus,queueWord,req
         retry.textContent='Übersetzung erneut laden';retry.onclick=translate;panel.append(retry);
       }
       refresh();
+      if(meaning&&!stored()&&!dismissed.has(key))save();
     }
     await translate();
   });

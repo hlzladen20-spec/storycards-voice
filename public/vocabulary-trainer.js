@@ -356,13 +356,23 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   queueConversationWord(word,meaning,context,example,contextKey){
    const current=trainerState(storage.load('vocabulary',null));
    const next=queueConversationVocabulary(current,word,meaning,context,course.target,example,contextKey);
-   if(next===current){state=current;return;}
+   if(next===current){state=current;return null;}
+   const known=new Set(current.words.map(card=>card.id));
    // The learner just asked for this word: try its sentence now, not after an old pause.
    delete next.sentenceServiceRetry;
    storage.save('vocabulary',next);state=next;
    void processPendingSentences();
    // The word is durable at this point. A rendering error cannot undo it.
    queueMicrotask(()=>{renderLists();refreshChoice();onChange();});
+   return next.words.find(card=>!known.has(card.id))?.id||null;
+  },
+  removeConversationWord(id){
+   const current=trainerState(storage.load('vocabulary',null)),card=current.words.find(item=>item.id===id);
+   if(!card){state=current;return false;}
+   const next=removeVocabulary(current,id);
+   storage.save('vocabulary',next);state=next;onDelete(card);
+   queueMicrotask(()=>{renderLists();refreshChoice();onChange();});
+   return true;
   }
  };
 }

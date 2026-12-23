@@ -4,6 +4,7 @@ import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normaliseCards } from "./lib/flashcards.js";
 import {cleanConversationReview} from './public/conversation-summary.js';
+import {germanSentence} from './public/card-translation-fixes.js';
 import {resolveCourse,courseText,courseInstruction} from './public/language-courses.js';
 import {resolveVoice,coachIdentity} from './public/emma-voices.js';
 import {conversationTurnDetection} from './public/conversation-turns.js';
@@ -118,7 +119,7 @@ async function createFlashcards(req, res) {
   const relevant=[...[...earlier].slice(-24).map(i=>turns[i]),...turns.slice(recent)];
   const conversation=relevant.map(line=>`${line.role}: ${line.text.slice(0,2400)}`).join("\n");
   const proficiencyInstructions=`Evaluation mode=${mode}.\n`+await readFile(join(projectDir,'lib','proficiency-prompt.txt'),'utf8')+await readFile(join(publicDir,'proficiency-goals.js'),'utf8');
-  const prompt = courseText(`Create 1 to 6 carefully selected short, personal English flashcards from this learner's voice conversation. Only include demonstrated learner errors, explicit requests for missing vocabulary, or evidenced hesitations from this actual conversation. Never add generic vocabulary or corrections of already-correct speech. If evidence is absent, return no cards. Each card teaches exactly one reusable phrase or one language difficulty. Use one complete short German sentence and one natural English equivalent, STRICTLY 2 to 6 words and at most 70 characters per side. Shorten naturally to one tiny complete sentence without changing the specific difficulty. Do not copy whole dialogue turns, lists, sentence fragments or several independent ideas. Prefer fewer high-value cards over padding the collection. The learner is German A1–B1. Make front German or a simple cue; make back natural English. Also identify up to three recurring, evidenced learning focuses for future conversations. Return JSON only: {"cards":[{"front":"...","back":"...","note":"brief German explanation"}],"focus":[{"pattern":"short German label, e.g. Simple Past","practice":"what to practise next, in German","example":"optional short example"}]}. Do not invent errors that are not supported by the conversation.\n\nConversation:\n`,course);
+  const prompt = courseText(`Create 1 to 6 carefully selected short, personal English flashcards from this learner's voice conversation. Only include demonstrated learner errors, explicit requests for missing vocabulary, or evidenced hesitations from this actual conversation. Never add generic vocabulary or corrections of already-correct speech. If evidence is absent, return no cards. Each card teaches exactly one reusable phrase or one language difficulty. Use one complete short German sentence and one natural English equivalent, STRICTLY 2 to 6 words and at most 70 characters per side. Shorten naturally to one tiny complete sentence without changing the specific difficulty. Do not copy whole dialogue turns, lists, sentence fragments or several independent ideas. Prefer fewer high-value cards over padding the collection. The learner is German A1–B1. Make back natural English and front only its plain German translation. The front is never a question or instruction about how to say something (no "Wie sage ich …" or "Wie sagt man …"), even when the learner asked exactly that: then teach the sentence they wanted to say. Also identify up to three recurring, evidenced learning focuses for future conversations. Return JSON only: {"cards":[{"front":"...","back":"...","note":"brief German explanation"}],"focus":[{"pattern":"short German label, e.g. Simple Past","practice":"what to practise next, in German","example":"optional short example"}]}. Do not invent errors that are not supported by the conversation.\n\nConversation:\n`,course);
   const upstream = await trackedFetch("https://api.openai.com/v1/responses", {
     method: "POST",
     signal: AbortSignal.timeout(30000),
@@ -131,7 +132,7 @@ async function createFlashcards(req, res) {
     const outputText = result.output_text || (result.output || []).flatMap((item) => item.content || []).filter((item) => item.type === "output_text").map((item) => item.text).join("");
     const parsed = JSON.parse(outputText);
     const focus = Array.isArray(parsed.focus) ? parsed.focus.filter((item) => item && typeof item.pattern === "string" && typeof item.practice === "string").slice(0, 3) : [];
-    const candidates=normaliseCards(parsed.cards);
+    const candidates=Array.isArray(repairCards)?normaliseCards(parsed.cards):normaliseCards(parsed.cards).flatMap(card=>{const front=germanSentence(card.front,card.back);return front?[{...card,front}]:[];});
     const approved=candidates.length?await reviewTranslations(candidates,course):[];
     const cards=approved.map(card=>({...card,translationReviewed:true}));
     if(Array.isArray(repairCards)&&cards.length!==candidates.length)return json(res,502,{error:'Die Übersetzungen konnten nicht bestätigt werden.'});
