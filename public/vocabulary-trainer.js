@@ -10,7 +10,7 @@ import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
 import {reviewIntervalLabel} from '../lib/review-scheduler.js';
-import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion} from './vocabulary-directions.js';
+import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion,isSingleWord} from './vocabulary-directions.js';
 import {dailyAmount} from './quick-learning.js';
 import {activateVocabularyCollection,collectionLabel} from './vocabulary-collections.js';
 import {setupVocabularyCoursePicker} from './vocabulary-course-picker.js';
@@ -33,6 +33,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  };
  let state=trainerState(storage.load('vocabulary',null)),answerCard=null,lastTick=Date.now(),deleting=false,spokenId=null,coursePicker=null,managementLimit=100;
  let sentenceController=null,sentenceTimer=null,pageSuspended=false,sentenceStorageFailed=false;
+ let sampleController=null,sampleFailures=0;const sampleSkipped=new Set();
  state={...state,totalActiveMs:vocabularyTotalMs(state)};
  const panel=document.createElement('section');panel.id='vocabulary';panel.className='panel hidden vocabulary-trainer';
  panel.setAttribute('aria-label','Vokabeltrainer');
@@ -99,7 +100,35 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const question=line(view.question,'h3');question.lang=view.questionLanguage;box.append(label,question);
   if(view.answer){const solution=line(view.answer);solution.className='vocab-solution';solution.lang=view.answerLanguage;box.append(solution);}
   if(view.canListen){const audio=line('Mit '+coach()+' anhören','button');audio.type='button';audio.className='ghost vocab-listen';audio.setAttribute('aria-label',course.name+(word.courseId?'es Wort':'en Satz')+' mit '+coach()+' anhören');audio.onclick=()=>say(view.spokenText,word);box.append(audio);}
+  if(view.answer)sentenceNotes(box,word,view);
   if(view.listening&&!answer&&spokenId!==word.id){spokenId=word.id;say(view.spokenText,word);}
+ }
+ function sentenceNotes(box,word,view){
+  const note=(text,className,language,tag='small')=>{const element=line(text,tag);element.className=className;element.lang=language;box.append(element);};
+  if(view.sentence){note(displayAnswer(word)+' = '+word.front,'vocab-note','de');return;}
+  if(!view.single){if(word.sourceWord&&word.example)note('„'+word.sourceWord+'“ = '+word.example,'vocab-note','de');return;}
+  if(!word.sample)return;
+  const sentence=line(word.sample.back,'button');sentence.type='button';sentence.className='ghost vocab-sample';sentence.lang=course.target;
+  sentence.setAttribute('aria-label',word.sample.back+' – Satz anhören');sentence.onclick=()=>say(word.sample.back,word);box.append(sentence);
+  note(word.sample.front,'vocab-note','de');
+ }
+ // One sentence at a time and no retry loop, because each costs an AI request: the next
+ // few cards in the trainer, only the revealed word while skimming a course.
+ async function prepareSamples(){
+  if(sampleController||pageSuspended||sampleFailures>=2||document.hidden||panel.classList.contains('hidden')||!state.lesson||state.lesson.closed||globalThis.navigator?.onLine===false)return;
+  const upcoming=isVocabularyAssessment(state)?[answerCard?.id]:state.lesson.queue.slice(0,3).map(item=>item.id);
+  const next=upcoming.map(id=>state.words.find(word=>word.id===id)).find(word=>word&&!word.sample&&!sampleSkipped.has(word.id)&&isSingleWord(word)&&!word.conversationExamplePending&&!word.conversationSentenceMissing&&!word.assessmentSentencePending&&!word.assessmentSentenceId);
+  if(!next)return;
+  const controller=new AbortController();sampleController=controller;
+  try{
+   const {front,back,meaning}=await requestAssessmentSentence(next,course.target,controller.signal);
+   const current=trainerState(storage.load('vocabulary',null));
+   state={...current,words:current.words.map(word=>word.id===next.id?{...word,sample:{front,back,meaning}}:word)};
+   storage.save('vocabulary',state);sampleFailures=0;
+   if(answerCard?.id===next.id){answerCard=state.words.find(word=>word.id===next.id);if(answerCard)wordView(answerCard,true);}
+  }catch(error){if(error.name!=='AbortError'){sampleSkipped.add(next.id);sampleFailures++;}}
+  finally{sampleController=null;}
+  void prepareSamples();
  }
  async function deleteWord(id){
   if(deleting)return;const word=state.words.find(item=>item.id===id);if(!word)return;
@@ -213,6 +242,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   }
   const retryHint=word.courseId?'Wiederholung · einmal richtig reicht':`Wiederholung · ${word.cleanStreak||0} von ${vocabularyRecallTarget(word)} fehlerfrei`;
   $('.vocab-status').textContent=[vocabularyNeedsRepeat(word)?retryHint:'',targetShortfall()].filter(Boolean).join(' · ');
+  void prepareSamples();
  }
  function tick(){
   const now=Date.now(),delta=now-lastTick;lastTick=now;
@@ -315,7 +345,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   state=next;
   return next.words.length-current.words.length;
  }
- function openCollection(collection=null){tick();state=trainerState(storage.load('vocabulary',null));state=activateVocabularyCollection(state,collection);syncCards();onOpen();panel.classList.remove('hidden');lastTick=Date.now();answerCard=null;spokenId=null;render();}
+ function openCollection(collection=null){tick();state=trainerState(storage.load('vocabulary',null));state=activateVocabularyCollection(state,collection);syncCards();onOpen();panel.classList.remove('hidden');sampleFailures=0;lastTick=Date.now();answerCard=null;spokenId=null;render();}
  button.onclick=()=>openCollection();
  $('.vocab-open-personal').onclick=()=>openCollection();
  $('.vocab-discover').onclick=()=>{document.getElementById('choiceCardsButton').click();coursePicker?.open('basic');};
@@ -340,7 +370,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  document.addEventListener('storycards-vocabulary-changed',()=>{state=trainerState(storage.load('vocabulary',null));answerCard=null;if(!panel.classList.contains('hidden'))render();else renderLists();void processPendingSentences();});
  new MutationObserver(()=>{if(panel.classList.contains('hidden'))cancelPreparedSpeech();}).observe(panel,{attributeFilter:['class']});
  document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.hidden)cancelPreparedSpeech();else void processPendingSentences();});
- window.addEventListener('pagehide',()=>{pageSuspended=true;sentenceController?.abort();clearTimeout(sentenceTimer);tick();});
+ window.addEventListener('pagehide',()=>{pageSuspended=true;sentenceController?.abort();sampleController?.abort();clearTimeout(sentenceTimer);tick();});
  window.addEventListener('pageshow',()=>{pageSuspended=false;void processPendingSentences();});
  window.addEventListener('online',()=>{void processPendingSentences({reconnected:true});});
  setInterval(tick,1000);syncCards();renderLists();

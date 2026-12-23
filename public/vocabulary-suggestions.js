@@ -37,6 +37,7 @@ const timeExamples={
  'p.m.':{back:'We meet at 6 p.m.',front:'Wir treffen uns um 18 Uhr.',meaning:'nachmittags oder abends'}
 };
 export async function requestAssessmentSentence(word,language,signal){
+ if(word.sample)return word.sample;
  if(language==='en'&&Object.hasOwn(timeExamples,word.back))return timeExamples[word.back];
  const input=vocabularyRequest({word:word.back,context:word.front});
  return (await requestVocabularySuggestions(input,language,{signal}))[0];

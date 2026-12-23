@@ -1,9 +1,10 @@
 import {englishVocabularyForm} from './vocabulary-english-form.js';
-import {vocabularyNeedsRepeat} from './vocabulary.js';
+import {isVocabularyAssessment,vocabularyNeedsRepeat} from './vocabulary.js';
 
 export const VOCABULARY_MODES=['mixed','de-target','target-de','listening'];
 const directions=['de-target','target-de'];
 export const vocabularyMode=state=>VOCABULARY_MODES.includes(state.practiceMode)?state.practiceMode:'mixed';
+export const isSingleWord=word=>!/[.!?…]["“”'’]?\s*$/.test(word.back||'')&&(Boolean(word.courseId)||String(word.back||'').trim().split(/\s+/).length<=2);
 export function setVocabularyMode(state,mode){
  if(!VOCABULARY_MODES.includes(mode))throw Error('Unbekannte Übungsrichtung.');
  const lesson=state.lesson?structuredClone(state.lesson):null;
@@ -18,12 +19,15 @@ export function prepareVocabularyQuestion(state){
  const mode=vocabularyMode(state),difficult=vocabularyNeedsRepeat(word);
  const remembered=difficult&&directions.includes(word.relearningDirection)?word.relearningDirection:null;
  const cursor=Number.isSafeInteger(state.directionCursor)&&state.directionCursor>=0?state.directionCursor%2:0;
+ const personal=!isVocabularyAssessment(state);
  const direction=remembered||(mode==='mixed'?directions[cursor%2]:mode==='listening'?'target-de':mode);
- return {...state,directionCursor:(cursor+(mode==='mixed'&&!remembered?1:0))%2,lesson:{...state.lesson,queue:[{...item,direction},...state.lesson.queue.slice(1)]}};
+ const sentence=personal&&word.lastRating==='yes'&&Boolean(word.sample)&&isSingleWord(word);
+ return {...state,directionCursor:(cursor+(mode==='mixed'&&!remembered?1:0))%2,lesson:{...state.lesson,queue:[{...item,direction,...(sentence?{sentence:true}:{})},...state.lesson.queue.slice(1)]}};
 }
 export function vocabularyQuestion(state,word,revealed=false,course={target:'en',name:'Englisch'}){
  const direction=state.lesson?.queue?.[0]?.direction||'de-target',listening=vocabularyMode(state)==='listening'&&direction==='target-de';
- const reverse=direction==='target-de',label=listening?'Hören → Deutsch':reverse?course.name+' → Deutsch':'Deutsch → '+course.name;
- const spokenText=word.courseId&&course.target==='en'?englishVocabularyForm(word):word.back;
- return {direction,listening,label,question:listening&&!revealed?(word.courseId?'Höre zu. Was bedeutet das Wort?':'Höre zu. Was bedeutet der Satz?'):reverse?spokenText:word.front,questionLanguage:listening&&!revealed?'de':reverse?course.target:'de',answer:revealed?(reverse?word.front:spokenText):null,answerLanguage:reverse?'de':course.target,canListen:listening||reverse||revealed,spokenText};
+ const sample=state.lesson?.queue?.[0]?.sentence?word.sample:null;
+ const reverse=direction==='target-de',label=(sample?'Im Satz · ':'')+(listening?'Hören → Deutsch':reverse?course.name+' → Deutsch':'Deutsch → '+course.name);
+ const spokenText=sample?sample.back:word.courseId&&course.target==='en'?englishVocabularyForm(word):word.back,german=sample?sample.front:word.front;
+ return {direction,listening,label,sentence:Boolean(sample),single:isSingleWord(word),question:listening&&!revealed?(word.courseId&&!sample?'Höre zu. Was bedeutet das Wort?':'Höre zu. Was bedeutet der Satz?'):reverse?spokenText:german,questionLanguage:listening&&!revealed?'de':reverse?course.target:'de',answer:revealed?(reverse?german:spokenText):null,answerLanguage:reverse?'de':course.target,canListen:listening||reverse||revealed,spokenText};
 }

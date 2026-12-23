@@ -240,7 +240,8 @@ export function rateVocabulary(state,rating,now=Date.now()) {
  if(!item.retry && !item.practiceOnly && word.attempts>0) {lesson.reviewCount++;lesson.correctCount+=Number(rating==='yes');}
  if(relearning && !isVocabularyAssessment(state)) {
   if(!lesson.retryIds.includes(item.id))lesson.retryIds.push(item.id);
-  lesson.queue.splice(Math.min(2,lesson.queue.length),0,{id:item.id,retry:true,...(item.direction?{direction:item.direction}:{})});
+  // Recalling after a longer gap holds better: 3, then 6, then 9 other cards.
+  lesson.queue.splice(Math.min(3+3*cleanStreak,lesson.queue.length),0,{id:item.id,retry:true,...(item.direction?{direction:item.direction}:{})});
  }
  const masteredSentence=!word.courseId&&vocabularyKnown(updated);
  const words=state.words.map(w=>{
