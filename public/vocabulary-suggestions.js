@@ -11,8 +11,10 @@ export function vocabularyRequest(input){
 export function validateVocabularySuggestion(value,word){
  if(!isShortVocabulary(value))throw Error('Bitte je einen kurzen Satz mit 2–6 Wörtern und höchstens 70 Zeichen verwenden.');
  const front=value.front.trim(),back=value.back.trim(),meaning=typeof value.meaning==='string'?value.meaning.trim().slice(0,160):'';
- const escaped=word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- if(!new RegExp(`(^|[^\\p{L}\\p{M}])${escaped}($|[^\\p{L}\\p{M}])`,'iu').test(back))throw Error('Der Satz muss deine eingegebene Vokabel enthalten.');
+ // Speech transcripts and the model disagree on ’ and ' for the same word.
+ const plain=text=>text.replace(/’/g,"'");
+ const escaped=plain(word).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ if(!new RegExp(`(^|[^\\p{L}\\p{M}])${escaped}($|[^\\p{L}\\p{M}])`,'iu').test(plain(back)))throw Error('Der Satz muss deine eingegebene Vokabel enthalten.');
  return {front,back,meaning};
 }
 export function cleanVocabularySuggestions(output,word){
@@ -76,6 +78,15 @@ export function conversationWordStatus(state,key){
  if(state.pendingConversationWords?.some(entry=>entry.key===key||entry.contextKey===key))return 'pending';
  return state.words.some(card=>card.conversationWordKeys?.includes(key))?'saved':null;
 }
+export const sentenceRetryDelay=failures=>failures<=1?60000:failures===2?300000:900000;
+// A word must never vanish just because its example sentence could not be made:
+// practise it with its meaning now and attach the sentence once a retry succeeds.
+function releaseFailedWords(state){
+ const failed=new Set(Object.keys(state.sentenceRetries||{}).filter(id=>id.startsWith('chat:')).map(id=>id.slice(5)));
+ const stuck=card=>card.conversationExamplePending&&card.front&&card.conversationWordKeys?.some(key=>failed.has(key));
+ if(!state.words.some(stuck))return state;
+ return {...state,words:state.words.map(card=>stuck(card)?{...card,conversationExamplePending:false,conversationSentenceMissing:true}:card)};
+}
 export function restorePendingConversationWords(state,now=Date.now()){
  // Restore queued work if a saved card survived without its generation request.
  const pendingKeys=new Set((state.pendingConversationWords||[]).map(entry=>entry.key));
@@ -91,12 +102,12 @@ export function restorePendingConversationWords(state,now=Date.now()){
  if(recovered.length)state={...state,pendingConversationWords:[...(state.pendingConversationWords||[]),...recovered]};
  const keys=new Set(state.words.flatMap(card=>card.conversationWordKeys||[]));
  const missing=(state.pendingConversationWords||[]).filter(entry=>!keys.has(entry.key));
- if(!missing.length)return state;
+ if(!missing.length)return releaseFailedWords(state);
  const words=missing.map(({word,meaning,key,context,contextKey,addedAt})=>({
   id:'chat-word:'+key,front:meaning.slice(0,160).trim(),back:word,example:meaning,source:'conversation-word',
   sourceWord:word,conversationWordKeys:[...new Set([key,contextKey].filter(Boolean))],conversationContext:context,conversationExamplePending:true,addedAt:addedAt||now,stage:0,attempts:0,nextReviewAt:now
  }));
- return {...state,words:[...state.words,...words]};
+ return releaseFailedWords({...state,words:[...state.words,...words]});
 }
 export function queueConversationVocabulary(state,word,meaning,context,language,example,contextKey){
  const input=vocabularyRequest({word,context});
@@ -111,17 +122,17 @@ export function queueConversationVocabulary(state,word,meaning,context,language,
 export function finishConversationVocabulary(state,key,draft){
  const pending=state.pendingConversationWords||[],entry=pending.find(item=>item.key===key);
  if(!entry)return state;
- const saved=state.words.find(card=>card.conversationExamplePending&&card.conversationWordKeys?.includes(key));
+ const saved=state.words.find(card=>(card.conversationExamplePending||card.conversationSentenceMissing)&&card.conversationWordKeys?.includes(key));
  const {front,back,meaning}=validateVocabularySuggestion(draft,entry.word);
  const label=entry.meaning||meaning;
  const keys=[...new Set([key,entry.contextKey,label&&conversationWordKey(entry.word,label)].filter(Boolean))];
- const samePair=state.words.find(card=>card!==saved&&!card.courseId&&conversationWordKey(card.front,card.back)===conversationWordKey(front,back));
+ const samePair=saved?.conversationSentenceMissing?undefined:state.words.find(card=>card!==saved&&!card.courseId&&conversationWordKey(card.front,card.back)===conversationWordKey(front,back));
  // A newly prepared example may match an existing, already reviewed card.
  let next=state;
  if(samePair){
   next={...state,words:state.words.filter(card=>card!==saved).map(card=>card===samePair?{...card,conversationWordKeys:[...new Set([...(card.conversationWordKeys||[]),...keys])]}:card)};
  }else if(saved){
-  const {conversationContext,...ready}=saved;
+  const {conversationContext,conversationSentenceMissing,...ready}=saved;
   next={...state,words:state.words.map(card=>card===saved?{...ready,front,back,example:label,conversationWordKeys:keys,conversationExamplePending:false}:card)};
  }else{
   next=addConversationVocabulary(state,entry.word,label,draft);

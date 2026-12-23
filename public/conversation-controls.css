@@ -28,6 +28,8 @@
 @media(prefers-reduced-motion:reduce){#practice.subtitles-off .emma-talking-frame,#practice.subtitles-off .emma-blink-frame{opacity:0!important;transition:none!important}}
 .conversation-screen .messages{max-height:none;min-height:180px;justify-content:flex-start;flex:1;overflow-y:auto}
 .conversation-screen .messages .message{flex-shrink:0}
+/* The round timer floats at the top right; start the chat below it so no word is hidden. */
+.conversation-screen .messages{margin-top:72px}
 .conversation-screen{height:calc(100dvh - 34px);min-height:520px}
 @media(max-width:420px){.conversation-screen{height:calc(100dvh - 26px);min-height:480px}}
 /* Keep the conversation controls above the persistent main menu. */

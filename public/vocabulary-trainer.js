@@ -5,7 +5,7 @@ import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
 import {setupVocabularyCreator} from './vocabulary-creator.js';
-import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence} from './vocabulary-suggestions.js';
+import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence,sentenceRetryDelay} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
@@ -139,9 +139,9 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    const known=vocabularyKnown(word),row=document.createElement('div');row.className='vocab-management-row'+(known?' is-known':'');
    const fromChat=word.conversationWordKeys?.length||word.source==='conversation-difficulty';
    const text=line(word.front?`${word.front} – ${displayAnswer(word)}`:displayAnswer(word),'span');text.className='vocab-managed-copy';
-   if(known||word.courseId||fromChat){const badge=line(known?'✓ Gekonnt':word.conversationExamplePending?'Aus dem Gespräch · Beispielsatz folgt':fromChat?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
+   if(known||word.courseId||fromChat){const badge=line(known?'✓ Gekonnt':word.conversationExamplePending||word.conversationSentenceMissing?'Aus dem Gespräch · Beispielsatz folgt':fromChat?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
    row.append(text);
-   const job=word.conversationExamplePending?'chat:'+word.conversationWordKeys[0]:word.assessmentSentencePending?word.id:null;
+   const job=word.conversationExamplePending||word.conversationSentenceMissing?'chat:'+word.conversationWordKeys[0]:word.assessmentSentencePending?word.id:null;
    if(job&&state.sentenceRetries?.[job]){const retry=line('Satz erneut vorbereiten','button');retry.type='button';retry.className='ghost';retry.onclick=()=>{if(sentenceController)return;retry.disabled=true;void processPendingSentences({retryId:job});};row.append(retry);}
    const remove=line('Entfernen','button');remove.type='button';remove.className='ghost';
    remove.onclick=()=>deleteWord(word.id);
@@ -271,20 +271,25 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    }else state=current;
   }catch(error){
    if(!pageSuspended){
-    const current=trainerState(storage.load('vocabulary',null));
+    let current=trainerState(storage.load('vocabulary',null));
     const waiting=word.entry?current.pendingConversationWords?.some(entry=>entry.key===word.entry.key):current.words.some(card=>card.id===word.id&&card.assessmentSentencePending);
     if(waiting){
      const attempts=(retryId===word.id?0:current.sentenceRetries?.[word.id]?.attempts||0)+1;
      const permanent=[400,413,422].includes(error.status);
-     const nextAt=permanent||attempts>=3?null:Date.now()+(attempts===1?60000:300000);
+     const nextAt=permanent?null:Date.now()+(attempts===1?60000:attempts===2?300000:21600000);
      current.sentenceRetries={...current.sentenceRetries,[word.id]:{attempts,nextAt}};
      if(!permanent){
       const failures=(current.sentenceServiceRetry?.failures||0)+1;
-      current.sentenceServiceRetry={failures,nextAt:Date.now()+(failures===1?60000:failures===2?300000:86400000)};
+      current.sentenceServiceRetry={failures,nextAt:Date.now()+sentenceRetryDelay(failures)};
      }
+     current=trainerState(current);
+     // Today's round may still be empty: let the released word in.
+     if(!isVocabularyAssessment(current)&&!current.lesson?.ids?.length)current.lesson=null;
      try{storage.save('vocabulary',current);sentenceStorageFailed=false;}catch{sentenceStorageFailed=true;}
     }
-    state=current;renderLists();
+    state=current;
+    if(!panel.classList.contains('hidden')&&!isVocabularyAssessment(state)&&(!state.lesson?.ids?.length||state.lesson.closed))render();
+    else{renderLists();refreshChoice();onChange();}
    }
   }finally{
    clearTimeout(timeout);
@@ -352,6 +357,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    const current=trainerState(storage.load('vocabulary',null));
    const next=queueConversationVocabulary(current,word,meaning,context,course.target,example,contextKey);
    if(next===current){state=current;return;}
+   // The learner just asked for this word: try its sentence now, not after an old pause.
+   delete next.sentenceServiceRetry;
    storage.save('vocabulary',next);state=next;
    void processPendingSentences();
    // The word is durable at this point. A rendering error cannot undo it.
