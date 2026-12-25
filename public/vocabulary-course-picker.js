@@ -16,7 +16,7 @@ export function setupVocabularyCoursePicker({anchor,getState,onStart,course}){
   button.append(node('strong',item.title),node('span','›'));button.onclick=()=>open(item.id);courseButtons.set(item.id,button);entry.append(button);progress(entry,{courseId:item.id});list.append(entry);
  }
  function refresh(){
-  const state=getState(),index=vocabularyCollectionIndex(state);for(const {bar,label,collection} of progressViews){const p=vocabularyCollectionProgress(state,collection,index);bar.max=p.total;bar.value=p.known;label.textContent=`${p.known.toLocaleString('de-DE')} von ${p.total.toLocaleString('de-DE')} gekonnt${p.known===p.total?' ✓':''}`;}
+  const state=getState(),index=vocabularyCollectionIndex(state);for(const {bar,label,collection} of progressViews){const p=vocabularyCollectionProgress(state,collection,index);bar.max=p.total;bar.value=p.known;label.textContent=`${p.pending?`${p.pending.toLocaleString('de-DE')} noch bestätigen · `:''}${p.known.toLocaleString('de-DE')} von ${p.total.toLocaleString('de-DE')} gekonnt${p.known===p.total?' ✓':''}`;}
  }
  function reset(){choice.classList.remove('word-course-open');catalog.hidden=true;list.hidden=false;refresh();}
  function open(courseId){

@@ -12,7 +12,7 @@ export function vocabularyGoalProgress(vocabulary={},target){
 export function setupVocabularyGoal(host,{getVocabulary,getGoal,onSave}){
  const node=(tag,text='')=>{const element=document.createElement(tag);element.textContent=text;return element;};
  host.className='vocabulary-goal';
- const title=node('h4','Dein Wortschatzziel'),count=node('strong'),bar=node('progress'),hint=node('p'),note=node('small','Gezählt werden deine als gekonnt bewerteten Vokabelkarten. Ein Kurzsatz zählt als eine Karte.'),editor=node('details'),summary=node('summary'),form=node('form'),label=node('label','Dein Gesamtziel · Vokabelkarten'),input=node('input'),save=node('button','Ziel speichern'),status=node('p');
+ const title=node('h4','Dein Wortschatzziel'),count=node('strong'),bar=node('progress'),hint=node('p'),note=node('small','Gekonnt ist eine Karte, wenn du sie an zwei verschiedenen Tagen gewusst hast. Ein Kurzsatz zählt als eine Karte.'),editor=node('details'),summary=node('summary'),form=node('form'),label=node('label','Dein Gesamtziel · Vokabelkarten'),input=node('input'),save=node('button','Ziel speichern'),status=node('p');
  bar.setAttribute('aria-label','Fortschritt zu deinem Wortschatzziel');status.setAttribute('role','status');
  input.type='number';input.min='1';input.max='10000';input.step='1';input.required=true;input.placeholder='z. B. 500';save.type='submit';save.className='secondary';label.append(input);form.append(label,save,status);editor.append(summary,form);editor.hidden=!onSave;host.append(title,count,bar,hint,note,editor);
  function refresh(){

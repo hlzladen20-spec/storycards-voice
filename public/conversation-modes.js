@@ -8,7 +8,7 @@ const modes = {
  einkaufen: {label:'Einkaufen',hint:'Nach Produkten, Preisen und Größen fragen.',context:'shopping situations: asking about products, prices, sizes and paying'},
  rollenspiel: {label:'Rollenspiel',hint:'Eine kurze Alltagssituation mit verteilten Rollen.',context:'one simple practical role play; take a fitting counterpart role'},
  ueberraschung: {label:'Überraschung',hint:'Emma wählt ein neues, leichtes Gesprächsthema.',context:'one pleasant accessible surprise topic chosen by you; vary it between conversations'},
- schwaechen: {label:'Schwächen trainieren',hint:'Schwierige Formulierungen aus deinen Gesprächen gezielt anwenden.',context:'a natural conversation built around the provided learning focus and previously difficult phrases; if none exist, use easy everyday questions to discover difficulties without inventing past mistakes'}
+ schwaechen: {label:'Schwächen trainieren',hint:'Wörter aus deinem Trainer und schwierige Formulierungen im Gespräch anwenden.',context:'a natural conversation built around the provided learning focus and previously difficult phrases; if none exist, use easy everyday questions to discover difficulties without inventing past mistakes'}
 };
 export function conversationMode(value,situation){
  const mode=Object.hasOwn(modes,value)?modes[value]:modes.alltag;

@@ -8,7 +8,7 @@ import {setupVocabularyCreator} from './vocabulary-creator.js';
 import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence,sentenceRetryDelay} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
-import {completedCourseWord,isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
+import {isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
 import {reviewIntervalLabel} from '../lib/review-scheduler.js';
 import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion,isSingleWord} from './vocabulary-directions.js';
 import {dailyAmount} from './quick-learning.js';
@@ -160,15 +160,16 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const list=manage('.vocab-list'),learned=manage('.vocab-learned-list');list.replaceChildren();learned.replaceChildren();
   const known=state.words.filter(vocabularyKnown).sort((a,b)=>a.nextReviewAt-b.nextReviewAt);
   manage('.vocab-learned-count').textContent=`(${known.length})`;
-  for(const w of known.slice(0,managementLimit)){const answer=displayAnswer(w),due=completedCourseWord(w)?'gekonnt':`nächste Wiederholung am ${new Date(w.nextReviewAt).toLocaleDateString('de-DE')}`,row=line(`${w.front} – ${answer} · ${due}`);const audio=line('🔊 Anhören','button');audio.type='button';audio.className='ghost';audio.onclick=()=>say(answer);row.append(audio);learned.append(row);}
-  if(!known.length)learned.append(line('Noch keine Karte sicher erinnert. Nur Aufdecken zählt noch nicht: Erst vergleichen und ehrlich bewerten.'));
+  for(const w of known.slice(0,managementLimit)){const answer=displayAnswer(w),due=w.nextReviewAt<=Date.now()?'Wiederholung fällig':`nächste Wiederholung am ${new Date(w.nextReviewAt).toLocaleDateString('de-DE')}`,row=line(`${w.front} – ${answer} · ${due}`);const audio=line('🔊 Anhören','button');audio.type='button';audio.className='ghost';audio.onclick=()=>say(answer);row.append(audio);learned.append(row);}
+  if(!known.length)learned.append(line('Noch keine Karte gekonnt. Gekonnt ist sie, wenn du sie an zwei verschiedenen Tagen gewusst hast.'));
   const manageable=state.words.filter(word=>!word.courseId||word.lastRating)
    .sort((a,b)=>Number(Boolean(b.conversationWordKeys?.length))-Number(Boolean(a.conversationWordKeys?.length))||Number(!b.attempts)-Number(!a.attempts)||(b.addedAt||0)-(a.addedAt||0));
   for(const word of manageable.slice(0,managementLimit)){
    const known=vocabularyKnown(word),row=document.createElement('div');row.className='vocab-management-row'+(known?' is-known':'');
    const fromChat=word.conversationWordKeys?.length||word.source==='conversation-difficulty';
    const text=line(word.front?`${word.front} – ${displayAnswer(word)}`:displayAnswer(word),'span');text.className='vocab-managed-copy';
-   if(known||word.courseId||fromChat){const badge=line(known?'✓ Gekonnt':word.conversationExamplePending||word.conversationSentenceMissing?'Aus dem Gespräch · Beispielsatz folgt':fromChat?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
+   const almost=!known&&word.lastRating==='yes';
+   if(known||almost||word.courseId||fromChat){const badge=line(known?'✓ Gekonnt':almost?'Fast gekonnt · noch einmal an einem anderen Tag':word.conversationExamplePending||word.conversationSentenceMissing?'Aus dem Gespräch · Beispielsatz folgt':fromChat?'Aus dem Gespräch':'Zum Üben','small');badge.className='vocab-known-badge';text.append(badge);}
    row.append(text);
    const job=word.conversationExamplePending||word.conversationSentenceMissing?'chat:'+word.conversationWordKeys[0]:word.assessmentSentencePending?word.id:null;
    if(job&&state.sentenceRetries?.[job]){const retry=line('Satz erneut vorbereiten','button');retry.type='button';retry.className='ghost';retry.onclick=()=>{if(sentenceController)return;retry.disabled=true;void processPendingSentences({retryId:job});};row.append(retry);}
@@ -233,7 +234,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    if(assessment){
     hint.textContent=rating==='yes'?'Karte abschließen':'Mit Beispielsatz üben';
    }else if(word.courseId){
-    hint.textContent=button.dataset.grade==='yes'?'Karte abschließen':'erneut in dieser Runde';
+    hint.textContent=button.dataset.grade==='yes'?reviewIntervalLabel(word,'yes'):'erneut in dieser Runde';
    }else{
     hint.textContent=rating==='hard'?'2× fehlerfrei':rating==='no'?'3× fehlerfrei':vocabularyNeedsRepeat(word)?'Wiederholung bewerten':reviewIntervalLabel(word,rating);
    }

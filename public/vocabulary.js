@@ -78,7 +78,27 @@ export function vocabularyNeedsRepeat(word){
  return !completedCourseWord(word)&&(['no','hard'].includes(word.lastRating)||
   word.relearning===true&&(word.cleanStreak||0)<vocabularyRecallTarget(word));
 }
-export function vocabularyKnown(word){return word.lastRating==='yes' && !vocabularyNeedsRepeat(word);}
+// „Gekonnt“ means recalled on two different days, not one lucky tap.
+export const KNOWN_DAYS=2;
+export function successDays(word){
+ if(Number.isInteger(word.successDays))return word.successDays;
+ // Words rated before this rule keep their status.
+ return word.lastRating==='yes'&&!vocabularyNeedsRepeat(word)?KNOWN_DAYS:0;
+}
+export function vocabularyKnown(word){return word.lastRating==='yes' && successDays(word)>=KNOWN_DAYS && !vocabularyNeedsRepeat(word);}
+// What the learner struggled with lately and has not secured again, for the coach to use in talk.
+export function difficultVocabulary(state,limit=6,now=Date.now()){
+ const since=now-14*86400000;
+ const struggledAt=word=>Number(word.lastStruggleAt)||Math.max(0,...(Array.isArray(word.reviewLog)?word.reviewLog:[])
+  .filter(log=>log?.rating===1||log?.rating===2).map(log=>new Date(log.review).getTime()||0));
+ const found=(state?.words||[]).filter(word=>!word.conversationExamplePending&&String(word.back||'').trim()&&
+   (vocabularyNeedsRepeat(word)||!vocabularyKnown(word)&&struggledAt(word)>=since))
+  .sort((a,b)=>Number(vocabularyNeedsRepeat(b))-Number(vocabularyNeedsRepeat(a))||struggledAt(b)-struggledAt(a))
+  .map(word=>String(word.back).trim().slice(0,80));
+ return [...new Set(found)].slice(0,limit);
+}
+// List words that were known come back once due, a few per day.
+export const DAILY_REFRESHERS=5;
 // Recover only recorded time for older accounts; future rounds accumulate independently.
 export function vocabularyTotalMs(state){
  if(Number.isFinite(state.totalActiveMs))return Math.max(0,state.totalActiveMs);
@@ -107,19 +127,21 @@ export function vocabularyDailyProgress(state,now=new Date()){
  const timedOut=lesson.closed&&lesson.rated?.length>0&&lesson.activeMs>=vocabularySessionSeconds(state,now)*1000;
  return {...progress,pending:lesson.queue.length,repetitions:new Set(lesson.queue.filter(item=>item.retry).map(item=>item.id)).size,done:progress.total>0&&Boolean(timedOut||lesson.closed&&progress.completed===progress.total),hasWork:progress.total>0};
 }
-export function vocabularyCandidates(state){
+export function vocabularyCandidates(state,now=Date.now()){
  const filter=state.activeCollection;
  return state.words.filter(word=>{
   if(word.conversationExamplePending)return false;
   if(filter&&(word.courseId!==filter.courseId||filter.topicId&&word.topicId!==filter.topicId))return false;
   if(!word.courseId)return true;
-  return isVocabularyAssessment(state)?!word.lastRating:!word.assessmentSentencePending&&!word.assessmentSentenceId&&vocabularyNeedsRepeat(word);
+  if(isVocabularyAssessment(state))return !word.lastRating;
+  if(word.assessmentSentencePending||word.assessmentSentenceId)return false;
+  return vocabularyNeedsRepeat(word)||word.lastRating==='yes'&&word.nextReviewAt<=now;
  });
 }
 function removeObsoleteReviews(state,lesson,now){
  const assessment=isVocabularyAssessment(state);
  const completed=new Set(state.words.filter(word=>word.courseId&&
-  (assessment?Boolean(word.lastRating):word.assessmentSentencePending||word.assessmentSentenceId||!vocabularyNeedsRepeat(word))).map(word=>word.id));
+  (assessment?Boolean(word.lastRating):word.assessmentSentencePending||word.assessmentSentenceId||!vocabularyNeedsRepeat(word)&&word.lastRating!=='yes')).map(word=>word.id));
  const queued=[...lesson.queue,...(lesson.quickDeferred||[])];
  const dueRetries=new Set(state.words.filter(vocabularyNeedsRepeat).map(word=>word.id));
  const future=new Set(state.words.filter(word=>word.attempts>0&&word.nextReviewAt>now&&!vocabularyNeedsRepeat(word)).map(word=>word.id));
@@ -149,8 +171,14 @@ const conversationOrder=(a,b)=>Number(Boolean(b.conversationWordKeys?.length))-N
 const freshShare=cap=>Math.ceil(cap/3);
 function vocabularyPortion(state,now,excluded=[]){
  const blocked=new Set(excluded),cap=Math.max(1,Math.min(50,state.dailyLimit||15));
- const candidates=vocabularyCandidates(state);
- const due=candidates.filter(w=>!blocked.has(w.id)&&w.attempts>0&&(vocabularyNeedsRepeat(w)||w.nextReviewAt<=now)).sort((a,b)=>Number(vocabularyNeedsRepeat(b))-Number(vocabularyNeedsRepeat(a))||a.nextReviewAt-b.nextReviewAt);
+ const candidates=vocabularyCandidates(state,now);
+ const dueAll=candidates.filter(w=>!blocked.has(w.id)&&w.attempts>0&&(vocabularyNeedsRepeat(w)||w.nextReviewAt<=now)).sort((a,b)=>Number(vocabularyNeedsRepeat(b))-Number(vocabularyNeedsRepeat(a))||a.nextReviewAt-b.nextReviewAt);
+ const refresher=w=>Boolean(w.courseId)&&!vocabularyNeedsRepeat(w);
+ // Count list words already planned or reviewed today, so they stay a small part of the day.
+ const today=calendarDayKey(new Date(now));
+ const spent=state.words.filter(w=>w.courseId&&(w.refreshedOn===today||blocked.has(w.id))).length;
+ const refreshers=dueAll.filter(refresher).slice(0,Math.max(0,DAILY_REFRESHERS-spent));
+ const due=dueAll.filter(w=>!refresher(w));
  const freshOptions=candidates.filter(w=>!blocked.has(w.id)&&!w.attempts);
  const orderedFresh=state.activeCollection&&!state.activeCollection.topicId
   ?mixedTopicWords(freshOptions,state.words.filter(word=>word.courseId===state.activeCollection.courseId))
@@ -159,7 +187,7 @@ function vocabularyPortion(state,now,excluded=[]){
  const picked=orderedFresh.filter(newConversationCard).sort(conversationOrder).slice(0,cap);
  const fresh=orderedFresh.filter(word=>!newConversationCard(word)).slice(0,newLimit);
  const reviewSlots=cap-picked.length-Math.min(fresh.length,state.fillDailyLimit?freshShare(cap):0,cap-picked.length);
- return [...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots)].slice(0,cap).map(word=>({word,practiceOnly:false}));
+ return [...picked,...due.slice(0,reviewSlots),...fresh,...due.slice(reviewSlots),...refreshers].slice(0,cap).map(word=>({word,practiceOnly:false}));
 }
 export function hasMoreVocabulary(state,now=Date.now()){
  return vocabularyPortion(state,now).length>0;
@@ -235,7 +263,13 @@ export function rateVocabulary(state,rating,now=Date.now()) {
  const stage=rating==='yes'?(relearning?(word.stage||0):Math.min(5,(word.stage||0)+1)):rating==='hard'?1:0;
  const schedule=reviewSchedule(word,rating,now,{practiceOnly:Boolean(item.practiceOnly)});
  if(['de-target','target-de'].includes(item.direction))schedule.reviewLog.at(-1).direction=item.direction;
- const updated=item.practiceOnly && rating==='yes' && !difficult && !word.courseId?word:{...word,...schedule,stage,cleanStreak,relearning,relearningTarget:relearning?relearningTarget:null,relearningDirection:relearning?(item.direction||word.relearningDirection||null):null,attempts:(word.attempts||0)+1,lastRating:rating,lastReviewedAt:now};
+ // A day counts once the word was recalled cleanly; any struggle starts the count again.
+ const today=calendarDayKey(new Date(now));
+ let days=successDays(word),lastSuccessDay=word.lastSuccessDay||null;
+ if(rating!=='yes'){days=0;lastSuccessDay=null;}
+ else if(!relearning&&lastSuccessDay!==today){days+=1;lastSuccessDay=today;}
+ const updated=item.practiceOnly && rating==='yes' && !difficult && !word.courseId?word:{...word,...schedule,stage,cleanStreak,relearning,relearningTarget:relearning?relearningTarget:null,relearningDirection:relearning?(item.direction||word.relearningDirection||null):null,attempts:(word.attempts||0)+1,lastRating:rating,lastReviewedAt:now,successDays:days,lastSuccessDay,
+  ...(rating!=='yes'?{lastStruggleAt:now}:{}),...(word.courseId&&!isVocabularyAssessment(state)?{refreshedOn:today}:{})};
  lesson.queue.shift();lesson.rated.push(item.id);
  if(!item.retry && !item.practiceOnly && word.attempts>0) {lesson.reviewCount++;lesson.correctCount+=Number(rating==='yes');}
  if(relearning && !isVocabularyAssessment(state)) {
@@ -246,7 +280,7 @@ export function rateVocabulary(state,rating,now=Date.now()) {
  const masteredSentence=!word.courseId&&vocabularyKnown(updated);
  const words=state.words.map(w=>{
   if(w.id===word.id)return updated;
-  if(masteredSentence&&w.assessmentSentenceId===word.id)return {...w,lastRating:'yes',relearning:false,lastReviewedAt:now};
+  if(masteredSentence&&w.assessmentSentenceId===word.id)return {...w,lastRating:'yes',relearning:false,successDays:KNOWN_DAYS,lastReviewedAt:now};
   return w;
  });
  return {...state,words,lesson};

@@ -2,7 +2,7 @@ import {conversationMode} from './conversation-modes.js';
 import {chooseDialog,noticeDialog} from './app-dialog.js';
 import {topicIconNames} from './interface-icons.js';
 
-const hints={essen:'Gerichte, Rezepte & Restaurant',politik:'Gesellschaft & Meinungen',alltag:'Dein Tag & Hobbys',reisen:'Unterwegs & im Urlaub',beruf:'Kollegen & Aufgaben',einkaufen:'Produkte & Preise',rollenspiel:'Eine Situation nachspielen',ueberraschung:'Emma sucht ein Thema aus',schwaechen:'Deine schwierigen Sätze gezielt üben'};
+const hints={essen:'Gerichte, Rezepte & Restaurant',politik:'Gesellschaft & Meinungen',alltag:'Dein Tag & Hobbys',reisen:'Unterwegs & im Urlaub',beruf:'Kollegen & Aufgaben',einkaufen:'Produkte & Preise',rollenspiel:'Eine Situation nachspielen',ueberraschung:'Emma sucht ein Thema aus',schwaechen:'Deine schwierigen Wörter und Sätze üben'};
 
 export function setupConversationTopicPicker({button,select,onSelect,isLocked=()=>false,choose=chooseDialog,notice=noticeDialog,course={name:'Englisch'},getCoachName=()=> 'Emma',pickSituation}){
  let opened=false;

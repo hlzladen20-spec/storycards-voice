@@ -13,8 +13,11 @@ export function collectionEntries(collection){
 export const vocabularyCollectionIndex=state=>new Map((state.words||[]).filter(word=>word.source!=='assessment-sentence'&&word.source!=='conversation-difficulty'&&!word.conversationWordKeys?.length).map(word=>[pair(word),word]));
 export function vocabularyCollectionProgress(state,collection,words=vocabularyCollectionIndex(state)){
  const entries=collectionEntries(collection);
- const known=entries.filter(entry=>vocabularyKnown(words.get(pair(entry))||{})).length;
- return {known,total:entries.length,percent:entries.length?Math.round(known/entries.length*100):0};
+ const found=entries.map(entry=>words.get(pair(entry))||{});
+ const known=found.filter(word=>vocabularyKnown(word)).length;
+ // Known once, waiting for the second day.
+ const pending=found.filter(word=>word.lastRating==='yes'&&!vocabularyKnown(word)).length;
+ return {known,pending,total:entries.length,percent:entries.length?Math.round(known/entries.length*100):0};
 }
 export function activateVocabularyCollection(state,collection,now=Date.now()){
  if(!collection&& !state.activeCollection)return state;
