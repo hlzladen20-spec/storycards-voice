@@ -8,7 +8,7 @@
 .learning-week-day.status-learned{background:#dceee3;border-color:#aad3be;color:#116146}
 .learning-week-day.status-missed{background:#faeeea;color:#94473c}
 .learning-week-day.status-rescued{background:#fff3d8;color:#765219}
-.learning-week-day.status-future{background:#f1f2ed;color:#758077}
+.learning-week-day.status-before,.learning-week-day.status-future{background:#f1f2ed;color:#758077}
 .learning-week-day[aria-current=date]{outline:2px solid #16806a;outline-offset:1px}
 .learning-week-note{font-size:.75rem!important;line-height:1.5!important;color:#526e63;margin:6px 0 0!important}
 .statistics-screen{max-width:520px;padding:16px 14px 24px;background:#f7f5ed;border:0;box-shadow:none;overflow-wrap:anywhere}

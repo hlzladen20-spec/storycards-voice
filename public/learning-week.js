@@ -1,13 +1,14 @@
 import {calendarDayKey} from './learning-streak.js';
 
 const labels=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
-const states={learned:{symbol:'✓',label:'Gelernt'},rescued:{symbol:'🛡',label:'Serie gerettet, nicht gelernt'},missed:{symbol:'×',label:'Nicht gelernt'},today:{symbol:'○',label:'Heute noch offen'},future:{symbol:'–',label:'Steht noch an'}};
+const states={learned:{symbol:'✓',label:'Gelernt'},rescued:{symbol:'🛡',label:'Serie gerettet, nicht gelernt'},missed:{symbol:'×',label:'Nicht gelernt'},today:{symbol:'○',label:'Heute noch offen'},before:{symbol:'–',label:'Vor deinem Start'},future:{symbol:'–',label:'Steht noch an'}};
 export function learningWeek(stats={},now=new Date()){
  const today=calendarDayKey(now),monday=new Date(now);monday.setHours(12,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
  const actual=new Set(Array.isArray(stats.practiceDays)?stats.practiceDays:[]),rescued=new Set(Array.isArray(stats.streakRewards?.protectedDays)?stats.streakRewards.protectedDays:[]);
+ const first=[...actual,...rescued].filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)).sort()[0]||today;
  return labels.map((label,index)=>{
   const date=new Date(monday);date.setDate(monday.getDate()+index);const day=calendarDayKey(date);
-  const state=day>today?'future':actual.has(day)?'learned':rescued.has(day)?'rescued':day===today?'today':'missed';
+  const state=day>today?'future':actual.has(day)?'learned':rescued.has(day)?'rescued':day===today?'today':day<first?'before':'missed';
   return {day,label,short:label.slice(0,2),number:date.getDate(),today:day===today,state,symbol:states[state].symbol,statusText:states[state].label};
  });
 }

@@ -13,7 +13,7 @@ export const learningTips=Object.freeze([
  'Nutze ein neues Wort in einem Satz über deinen eigenen Alltag.',
  'Sag ruhig einen kurzen, einfachen Satz. Du musst nicht jeden Gedanken kompliziert ausdrücken.',
  'Vergleiche nach dem Aufdecken genau: Hat nur ein kleines Wort gefehlt oder die ganze Formulierung?',
- 'Wenn viele Wiederholungen offen sind, reduziere im Profil die Zahl neuer Vokabelkarten.',
+ 'Wird es dir zu viel? Wähle im Profil bei „Dein tägliches Lernziel“ weniger Vokabeln pro Tag.',
  'Übe heute eine Frage, die du auf Reisen tatsächlich stellen würdest.',
  'Wechsle nach dem Nachsprechen zum Abrufen: Kannst du den Satz auch ohne Vorlage sagen?',
  'Wähle ein Gesprächsthema, das zu deinem Tag passt. Verwende dabei eine deiner schwierigen Karten.',

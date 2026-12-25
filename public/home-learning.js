@@ -3,6 +3,7 @@ import {calendarDayKey} from './learning-streak.js';
 import {speakingGoal} from './speaking-goal.js';
 import {initialVocabulary,personalVocabularyRound,vocabularyLesson,vocabularyDailyProgress,vocabularySessionSeconds} from './vocabulary.js';
 import {learningPace} from './learning-plan.js';
+import {quickToday,dailyAmount} from './quick-learning.js';
 const clock=seconds=>`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
 export function todayLearningOverview({stats={},minutes=10,vocabulary={},lesson={},sentencePractice=APP_FEATURES.sentencePractice,exactVocabularyTarget=APP_FEATURES.exactVocabularyTarget,coach='Emma',now=new Date()}={}){
  const day=calendarDayKey(now),goal=speakingGoal(stats,minutes,now);
@@ -19,8 +20,10 @@ export function todayLearningOverview({stats={},minutes=10,vocabulary={},lesson=
  const vocabSeconds=Math.min(count*vocabularySeconds,vocabularySessionSeconds(state,now));
  const cardCount=sentencePractice?new Set(lesson.plannedIds||[]).size:0;
  const totalMinutes=Math.ceil(goal.minutes+(vocabSeconds+cardCount*cardSeconds)/60);
+ // Fewer cards than the daily goal means there are not more today.
+ const wanted=dailyAmount(state.dailyLimit||15,quickToday(state,now));
  const used=Math.max(0,Number(goal.usedSeconds)||0),target=goal.minutes*60,complete=used>=target;
- return {totalMinutes,speakingMinutes:goal.minutes,vocabularyCount:count,vocabularyDone:progress.done,cardCount,usedSeconds:used,targetSeconds:target,progress:Math.min(1,used/target),clock:clock(used),targetLabel:`von ${goal.minutes} Min.`,speakingComplete:complete,complete:complete&&(!progress.hasWork||progress.done),description:`${goal.minutes} Min. mit ${coach}${count?` · ${count} Vokabel${count===1?'':'n'}`:' · keine Vokabeln fällig'}${cardCount?` · ${cardCount} Satzkarten`:''}`};
+ return {totalMinutes,speakingMinutes:goal.minutes,vocabularyCount:count,vocabularyDone:progress.done,cardCount,usedSeconds:used,targetSeconds:target,progress:Math.min(1,used/target),clock:clock(used),targetLabel:`von ${goal.minutes} Min.`,speakingComplete:complete,complete:complete&&(!progress.hasWork||progress.done),description:`${goal.minutes} Min. mit ${coach}${count?` · ${count} Vokabel${count===1?'':'n'}${count<wanted?` (Ziel ${wanted})`:''}`:' · keine Vokabeln fällig'}${cardCount?` · ${cardCount} Satzkarten`:''}`};
 }
 export function renderHomeLearning(host,view){
  if(!host)return;

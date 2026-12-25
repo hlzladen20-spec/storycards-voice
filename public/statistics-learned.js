@@ -1,5 +1,5 @@
 import {difficultCards} from './lesson-planner.js';
-import {vocabularyKnown,isShortVocabulary} from './vocabulary.js';
+import {knownWords} from './vocabulary.js';
 
 // These are current successful recalls, not lifetime views or permanently mastered words.
 export function learnedStatistics(cards=[],vocabulary={words:[]}){
@@ -7,7 +7,7 @@ export function learnedStatistics(cards=[],vocabulary={words:[]}){
  const latestFirst=(a,b)=>(Number(b.lastReviewedAt)||0)-(Number(a.lastReviewedAt)||0);
  return {
   cards:cards.filter(card=>Number(card.knownStreak)>0 && !difficult.has(card.id)).sort(latestFirst),
-  vocabulary:(vocabulary?.words||[]).filter(word=>isShortVocabulary(word) && vocabularyKnown(word)).sort(latestFirst)
+  vocabulary:knownWords(vocabulary).sort(latestFirst)
  };
 }
 
@@ -15,7 +15,7 @@ export function renderLearnedStatistics(root,cards,vocabulary,course){
  const entries=learnedStatistics(cards,vocabulary);
  for(const [kind,countId,listId,empty] of [
   ['cards','learnedCardsCount','learnedCardsList','Noch keine Karten selbstständig abgerufen. Übe zuerst deine Tageslektion.'],
-  ['vocabulary','learnedVocabularyCount','learnedVocabularyList','Noch keine Vokabeln sicher abgerufen. Übe deine Kurzsätze im Vokabeltrainer.']
+  ['vocabulary','learnedVocabularyCount','learnedVocabularyList','Noch keine Vokabel gekonnt. Übe im Vokabeltrainer.']
  ]){
   root.querySelector('#'+countId).textContent=String(entries[kind].length);
   const list=root.querySelector('#'+listId);list.replaceChildren();

@@ -86,6 +86,16 @@ export function successDays(word){
  return word.lastRating==='yes'&&!vocabularyNeedsRepeat(word)?KNOWN_DAYS:0;
 }
 export function vocabularyKnown(word){return word.lastRating==='yes' && successDays(word)>=KNOWN_DAYS && !vocabularyNeedsRepeat(word);}
+// The same pair in two word lists counts once. Every screen uses this list.
+export function knownWords(state){
+ const found=new Map();
+ for(const word of state?.words||[]){
+  if(!vocabularyKnown(word))continue;
+  const key=word.front&&word.back?[word.front,word.back].map(text=>String(text).normalize('NFKC').trim().toLocaleLowerCase().replace(/\s+/g,' ')).join('\u0000'):word;
+  if(!found.has(key))found.set(key,word);
+ }
+ return [...found.values()];
+}
 // What the learner struggled with lately and has not secured again, for the coach to use in talk.
 export function difficultVocabulary(state,limit=6,now=Date.now()){
  const since=now-14*86400000;

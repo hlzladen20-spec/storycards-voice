@@ -100,10 +100,10 @@
         <div class="summary-metrics">
           <button id="summaryMinutesButton" type="button" aria-label="Geschaffte Gesprächszeit feiern"><span data-ui-icon="clock" aria-hidden="true"></span><strong id="summaryMinutes">0</strong><small>Minuten · feiern</small></button>
           <button id="summaryCardsButton" type="button" aria-expanded="false" aria-controls="summaryCardsPreview"><span data-ui-icon="cards" aria-hidden="true"></span><strong id="summaryCards">0</strong><small>neue Karten · Vorschau</small></button>
-          <button id="summaryHintsButton" type="button" aria-expanded="false" aria-controls="summaryHintsPreview"><span data-ui-icon="target" aria-hidden="true"></span><strong id="summaryFocus">3</strong><small>Lernbereiche · Vorschau</small></button>
+          <button id="summaryHintsButton" type="button" aria-expanded="false" aria-controls="summaryHintsPreview"><span data-ui-icon="target" aria-hidden="true"></span><strong id="summaryFocus">0</strong><small>Hinweise · ansehen</small></button>
         </div>
         <div id="summaryCardsPreview" class="summary-preview" hidden></div><div id="summaryHintsPreview" class="summary-preview" hidden></div>
-        <p class="summary-section-title">Deine Lernschwerpunkte heute</p><div id="summaryTopics" class="summary-topics"></div>
+        <p id="summaryTopicsTitle" class="summary-section-title">Deine Lernschwerpunkte heute</p><div id="summaryTopics" class="summary-topics"></div>
         <button id="toCardsButton" class="primary">Zu den Lernkarten</button><button id="continueButton" class="ghost"><span data-ui-icon="mic" aria-hidden="true"></span> Weiter sprechen</button>
       </section>
       <section id="cards" class="panel hidden"><p class="eyebrow">DEINE STORYCARDS</p><h2>Was möchtest du wiederholen?</h2><div id="card" class="flashcard"></div><p id="cardSpeechStatus" class="emma-speech-status" role="status"></p><p id="speakPrompt" class="speak-prompt">Sprich die englische Übersetzung laut ins Mikrofon.</p><button id="recordAnswerButton" class="primary">🎙 Antwort sprechen</button><p id="voiceFeedback" class="voice-feedback hidden"></p><button id="revealButton" class="secondary">Antwort aufdecken</button><button id="listenButton" class="ghost hidden">🔊 Satz anhören</button><div id="ratingButtons" class="rating hidden"><button data-rating="no" class="secondary">⚪ Nicht gewusst</button><button data-rating="hard" class="secondary">🟡 Mit Mühe gewusst</button><button data-rating="yes" class="primary">🟢 Sofort gewusst</button></div><button id="backToPractice" class="ghost">Zurück zum Gespräch</button><nav class="bottom-nav cards-nav" aria-label="Hauptmenü"><button id="cardsHomeButton">⌂<small>Home</small></button><button class="active">▣<small>Karten <span id="dueCount">0</span></small></button><button id="cardsProgressButton">▥<small>Statistiken</small></button><button id="cardsProfileButton">♙<small>Profil</small></button></nav></section>
@@ -111,7 +111,7 @@
         <div class="statistics-topbar"><button id="statisticsBackButton" class="icon-button" aria-label="Zurück">‹</button><h2>Dein Fortschritt</h2><strong>A1 → C2</strong></div>
         <section class="profile-overview statistics-overview" aria-labelledby="statisticsOverviewTitle">
           <h3 id="statisticsOverviewTitle">Das hast du schon geschafft</h3>
-          <div class="stat-grid"><div><span data-ui-icon="headphones" aria-hidden="true"></span><strong id="statConversations">0</strong><small>Gespräche</small></div><div><span data-ui-icon="clock" aria-hidden="true"></span><strong id="statMinutes">0</strong><small>gesprochene Minuten</small></div><div><span data-ui-icon="cards" aria-hidden="true"></span><strong id="statCards">0</strong><small>gelernte Karten</small></div><div><span data-ui-icon="flame" aria-hidden="true"></span><strong id="statStreak">0 Tage</strong><small>Lernserie</small></div></div>
+          <div class="stat-grid"><div><span data-ui-icon="headphones" aria-hidden="true"></span><strong id="statConversations">0</strong><small>Gespräche</small></div><div><span data-ui-icon="clock" aria-hidden="true"></span><strong id="statMinutes">0</strong><small>gesprochene Minuten</small></div><div><span data-ui-icon="cards" aria-hidden="true"></span><strong id="statCards">0</strong><small>gekonnte Vokabeln</small></div><div><span data-ui-icon="flame" aria-hidden="true"></span><strong id="statStreak">0 Tage</strong><small>Lernserie</small></div></div>
           <section class="learning-week" aria-labelledby="statisticsWeekTitle">
             <div class="learning-week-heading"><h4 id="statisticsWeekTitle">Deine Lernwoche</h4><small id="statisticsWeekRange"></small></div>
             <ul id="statisticsWeekDays" class="learning-week-days" aria-label="Lerntage von Montag bis Sonntag"></ul>
@@ -128,7 +128,7 @@
           <div class="profile-group-content"><p class="statistics-learned-note">Selbstständig abgerufen. Die SRS-Wiederholungen laufen weiter; wieder schwierige Karten erscheinen hier erst nach erfolgreichem Üben.</p><ul id="learnedCardsList" class="statistics-learned-list"></ul></div>
         </details>
         <details id="statisticsLearnedVocabulary" class="profile-settings-group statistics-section" name="statistics-details">
-          <summary><span aria-hidden="true">▤</span><span><strong>Gelernte Vokabeln (<span id="learnedVocabularyCount">0</span>)</strong><small>An zwei verschiedenen Tagen gewusst</small></span><b aria-hidden="true">⌄</b></summary>
+          <summary><span aria-hidden="true">▤</span><span><strong>Gekonnte Vokabeln (<span id="learnedVocabularyCount">0</span>)</strong><small>An zwei verschiedenen Tagen gewusst</small></span><b aria-hidden="true">⌄</b></summary>
           <div class="profile-group-content"><p class="statistics-learned-note">Nach „Mit Mühe“ brauchst du zwei richtige Antworten hintereinander, nach „Nochmal“ drei.</p><ul id="learnedVocabularyList" class="statistics-learned-list"></ul></div>
         </details>
         <details id="statisticsSpeakingSection" class="profile-settings-group statistics-section statistics-speaking" name="statistics-details">

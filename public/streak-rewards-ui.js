@@ -24,8 +24,8 @@ export function setupStreakRewardsUI({host,pointsHost=null,rescueHost=null,onRes
   const earned=getStats().streakRewards?.earnedDays?.includes(today),bonus=getStats().streakRewards?.bonusDays?.includes(today);
   const todayPoints=rewardEarnedOnDay(getStats(),today);
   headline.textContent=bonus?`🎉 Heute ${todayPoints} Lernpunkte verdient!`:earned?(goal?.complete?`✓ Tagesziel geschafft · ${todayPoints} Punkte verdient!`:`Heute bereits ${todayPoints} Punkte gutgeschrieben`):`Dein Tagesziel wartet · +${DAILY_POINTS} Lernpunkte`;
-  progress.value=goal?.completed||0;progress.max=goal?.total||3;progress.setAttribute('aria-label',`${goal?.completed||0} von ${goal?.total||3} Tageszielen geschafft`);
-  if(goal){steps.replaceChildren(...goal.rows.map(row=>{const item=document.createElement('p');item.className=row.done?'goal-done':'goal-open';item.textContent=`${row.done?'✓':'○'} ${row.label} · ${row.detail}`;return item;}));}
+  progress.value=goal?.completed||0;progress.max=goal?.total||3;progress.setAttribute('aria-label',`${goal?.completed||0} von ${goal?.total||3} ${goal?.total===1?'Tagesziel':'Tageszielen'} geschafft`);
+  if(goal){steps.replaceChildren(...goal.rows.map(row=>{const item=document.createElement('p');item.className=row.skipped?'goal-skipped':row.done?'goal-done':'goal-open';item.textContent=`${row.skipped?'–':row.done?'✓':'○'} ${row.label} · ${row.detail}`;return item;}));}
   learn.hidden=Boolean(bonus&&goal?.complete);learn.textContent=earned&&goal?.complete?`Freiwillig weiterlernen · +${DAILY_POINTS} Bonuspunkte`:'Heute weitermachen';
   area.setAttribute('data-complete',String(Boolean(earned)));
   const yesterday=new Date(now());yesterday.setDate(yesterday.getDate()-1);const dateKey=`${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`,protectedDay=getStats().streakRewards?.protectedDays?.includes(dateKey);

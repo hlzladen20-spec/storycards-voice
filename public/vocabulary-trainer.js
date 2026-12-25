@@ -1,6 +1,6 @@
 import {availablePracticeSentences,addPracticeSentences} from './everyday-sentences.js';
 import {LANGUAGE_COURSES} from './language-courses.js';
-import {initialVocabulary,personalVocabulary,importConversationVocabulary,addVocabulary,vocabularyLesson,additionalVocabularyLesson,hasMoreVocabulary,rateVocabulary,finishVocabulary,vocabularyProgress,vocabularyKnown,vocabularyNeedsRepeat,vocabularyTotalMs,setVocabularySettings,VOCABULARY_SECONDS} from './vocabulary.js';
+import {initialVocabulary,personalVocabulary,importConversationVocabulary,addVocabulary,vocabularyLesson,additionalVocabularyLesson,hasMoreVocabulary,rateVocabulary,finishVocabulary,vocabularyProgress,knownWords,vocabularyKnown,vocabularyNeedsRepeat,vocabularyTotalMs,setVocabularySettings,VOCABULARY_SECONDS} from './vocabulary.js';
 import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
@@ -54,7 +54,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  document.querySelector('main.app').append(panel);
  const $=selector=>panel.querySelector(selector),save=()=>{storage.save('vocabulary',state);onChange();};
  const management=document.createElement('section');management.className='profile-card vocab-management';
- management.innerHTML=`<h3>Deine Vokabelkarten</h3><details class="vocab-learned"><summary>Gelernte Karten nach SRS <span class="vocab-learned-count"></span></summary><div class="vocab-learned-list"></div></details>
+ management.innerHTML=`<h3>Deine Vokabelkarten</h3><details class="vocab-learned"><summary>Gekonnte Vokabeln <span class="vocab-learned-count"></span></summary><div class="vocab-learned-list"></div></details>
  <details class="vocab-manager"><summary>Kurze Sätze hinzufügen und verwalten</summary><form class="vocab-add"><label>Deutsch (2–6 Wörter)<input name="front" required maxlength="70"></label><label>${course.name} (2–6 Wörter)<input name="back" required maxlength="70"></label><button class="primary" type="submit">＋ Kurzen Satz hinzufügen</button></form><p class="vocab-archive"></p><div class="vocab-list"></div><p class="vocab-management-status" role="status"></p></details>`;
  document.getElementById('profile').insertBefore(management,document.getElementById('profile').querySelector('nav'));
  const manage=selector=>management.querySelector(selector);
@@ -158,7 +158,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  }
  function renderLists(){
   const list=manage('.vocab-list'),learned=manage('.vocab-learned-list');list.replaceChildren();learned.replaceChildren();
-  const known=state.words.filter(vocabularyKnown).sort((a,b)=>a.nextReviewAt-b.nextReviewAt);
+  const known=knownWords(state).sort((a,b)=>a.nextReviewAt-b.nextReviewAt);
   manage('.vocab-learned-count').textContent=`(${known.length})`;
   for(const w of known.slice(0,managementLimit)){const answer=displayAnswer(w),due=w.nextReviewAt<=Date.now()?'Wiederholung fällig':`nächste Wiederholung am ${new Date(w.nextReviewAt).toLocaleDateString('de-DE')}`,row=line(`${w.front} – ${answer} · ${due}`);const audio=line('🔊 Anhören','button');audio.type='button';audio.className='ghost';audio.onclick=()=>say(answer);row.append(audio);learned.append(row);}
   if(!known.length)learned.append(line('Noch keine Karte gekonnt. Gekonnt ist sie, wenn du sie an zwei verschiedenen Tagen gewusst hast.'));
@@ -223,7 +223,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
     return;
    }
    $('.vocab-word').replaceChildren(line(!state.words.length?'Noch keine persönlichen Kurzsätze':state.lesson.activeMs>=vocabularySessionSeconds(state)*1000?'Deine Lernzeit ist geschafft!':'Runde geschafft!','h3'));
-   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):state.pendingConversationWords?.length?'Deine Gesprächswörter sind gespeichert. Ihre geprüften Beispielsätze stehen noch aus.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.');return;
+   $('.vocab-status').textContent=(!state.words.length?'Führe ein Gespräch. Erkannte Schwierigkeiten werden danach automatisch als kurze Sätze übernommen.':canContinue?(newVocabularyLabel(state.words)||'Weitere Vokabeln stehen für dich bereit.'):state.pendingConversationWords?.length?'Deine Gesprächswörter sind gespeichert. Ihre geprüften Beispielsätze stehen noch aus.':fillCount?'Alles Fällige ist geschafft. Wenn du magst, übe noch neue Sätze dazu.':'Für jetzt bist du fertig. Deine nächsten Wiederholungen erscheinen, sobald sie fällig sind.');return;
   }
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){
