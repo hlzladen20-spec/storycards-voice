@@ -44,7 +44,7 @@ export function setupLearningPlan({host,getConfiguration,getData,getCurrent,onSa
  let mode=getConfiguration()?.mode||'manual',pending=false;
  const current=getCurrent(),configuration=getConfiguration();for(const key of ['speakingMinutes','cardLimit','vocabularyLimit'])form.elements[key].value=configuration?.mode==='manual'?configuration[key]??current[key]:current[key];
  if(!sentencePractice){const input=form.elements.cardLimit;input.closest('label').hidden=true;input.disabled=true;}
- if(exactVocabularyTarget){const input=form.elements.vocabularyLimit;input.closest('label').firstChild.textContent='Vokabeln pro Tag';area.querySelector('form>small').textContent='Deine Kartenzahl bestimmt die Runde, die Minuten sind eine Schätzung. Schwierige und fällige Karten zuerst; weitere Karten füllen dein Ziel auf. Angefangene Lernstände bleiben erhalten.';}
+ if(exactVocabularyTarget){const input=form.elements.vocabularyLimit;input.closest('label').firstChild.textContent='Vokabeln pro Tag';area.querySelector('form>small').textContent='Deine Vokabelzahl bestimmt die Runde, die Minuten sind eine Schätzung. Schwierige und fällige Vokabeln zuerst; weitere füllen dein Ziel auf. Angefangene Lernstände bleiben erhalten.';}
  const buttons=[];
  for(const [key,label]of [...Object.entries(LEARNING_PRESETS).map(([key,p])=>[key,`${p.label} · ca. ${p.totalMinutes} Min.`]),['manual','Individuell einstellen']]){
   const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{mode=key;refresh();};options.append(button);buttons.push([key,button]);
@@ -54,7 +54,7 @@ export function setupLearningPlan({host,getConfiguration,getData,getCurrent,onSa
   if(!sentencePractice)form.elements.cardLimit.disabled=true;
   custom.hidden=mode!=='manual';buttons.forEach(([key,button])=>button.setAttribute('aria-pressed',String(key===mode)));
   saveButton.disabled=pending||sameLearningConfiguration(getConfiguration(),values());
-  const plan=estimatedLearningPlan(values(),{...getData(),sentencePractice});preview.textContent=`Dein Ziel · höchstens ca. ${plan.totalMinutes} Min.: ${plan.speakingMinutes} Min. sprechen${sentencePractice?` · bis zu ${plan.cardLimit} Satzkarten`:''} · ${exactVocabularyTarget?'':'bis zu '}${plan.vocabularyLimit} Vokabeln. ${exactVocabularyTarget?'Gibt es heute weniger Karten, ist der Plan auf Home kürzer.':'Auf Home siehst du die Schätzung für die tatsächlich heutige Portion.'}`;
+  const plan=estimatedLearningPlan(values(),{...getData(),sentencePractice});preview.textContent=`Dein Ziel · höchstens ca. ${plan.totalMinutes} Min.: ${plan.speakingMinutes} Min. sprechen${sentencePractice?` · bis zu ${plan.cardLimit} Satzkarten`:''} · ${exactVocabularyTarget?'':'bis zu '}${plan.vocabularyLimit} Vokabeln. ${exactVocabularyTarget?'Gibt es heute weniger Vokabeln, ist der Plan auf Home kürzer.':'Auf Home siehst du die Schätzung für die tatsächlich heutige Portion.'}`;
  }
  form.oninput=refresh;
  form.onsubmit=async event=>{event.preventDefault();if(pending||sameLearningConfiguration(getConfiguration(),values())||!form.reportValidity())return;pending=true;form.querySelectorAll('button,input').forEach(el=>el.disabled=true);try{await onSave(values());}catch(error){status.textContent=error.message||'Dein Plan konnte nicht gespeichert werden.';}finally{pending=false;form.querySelectorAll('button,input').forEach(el=>el.disabled=false);refresh();}};

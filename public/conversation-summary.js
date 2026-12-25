@@ -35,9 +35,9 @@ export function setupConversationSummary({onCelebrate,course={name:'Englisch'}})
   $('summaryFocusText').textContent=improvement;
   $('summaryFocusCard').classList[improvement?'remove':'add']('hidden');
   $('summaryTopicsTitle').hidden=!focus.length;
-  const preview=$('summaryCardsPreview');preview.replaceChildren(node('h3','Deine neuen Karten'));
+  const preview=$('summaryCardsPreview');preview.replaceChildren(node('h3','Deine neuen Vokabeln'));
   for(const card of cards){const row=node('article','');row.append(node('strong',card.front),node('p',card.back));preview.append(row);}
-  if(!cards.length)preview.append(node('p','Für dieses Gespräch wurden keine neuen Schwierigkeiten als Karten erkannt.'));
+  if(!cards.length)preview.append(node('p','Für dieses Gespräch wurden keine neuen Schwierigkeiten erkannt.'));
   const hints=$('summaryHintsPreview');hints.replaceChildren();
   for(const [key,title,fallback]of [
    ['strengths','Was lief gut?','Für ein konkretes Lob gibt es noch zu wenig belegte Gesprächsdaten.'],

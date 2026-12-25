@@ -44,7 +44,7 @@ export function showLanguageSettings(profile, course, {storage,isBusy=()=>false,
   const label = document.createElement('strong'); label.textContent = 'Deine Lernsprache';
   const current = document.createElement('p'); current.textContent = `Deutsch → ${course.name}`;
   const explanation = document.createElement('p');
-  explanation.textContent = 'Karten, Wiederholungen, Sprechzeit und Niveau bleiben pro Sprache getrennt. Spanisch und Französisch sind Beta-Versionen. Die Bedienung bleibt auf Deutsch.';
+  explanation.textContent = 'Vokabeln, Wiederholungen, Sprechzeit und Niveau bleiben pro Sprache getrennt. Spanisch und Französisch sind Beta-Versionen. Die Bedienung bleibt auf Deutsch.';
   explanation.style.fontSize = '.75rem'; explanation.style.lineHeight = '1.5';
   area.append(label,current,explanation);
   const choices=document.createElement('div');choices.className='language-course-choices';

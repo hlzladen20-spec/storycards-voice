@@ -22,7 +22,7 @@ export function setupVocabularyCoursePicker({anchor,getState,onStart,course}){
  function open(courseId){
   const selected=VOCABULARY_COURSES.find(item=>item.id===courseId);if(!selected)return;
   progressViews.splice(VOCABULARY_COURSES.length);catalog.replaceChildren();list.hidden=true;catalog.hidden=false;choice.classList.add('word-course-open');
-  const back=node('button','‹ Karten','ghost word-course-back');back.type='button';back.onclick=()=>{reset();courseButtons.get(courseId)?.focus();};
+  const back=node('button','‹ Vokabeln','ghost word-course-back');back.type='button';back.onclick=()=>{reset();courseButtons.get(courseId)?.focus();};
   const heading=node('h2',selected.title),summary=node('div','','word-course-summary');
   progress(summary,{courseId});
   const count=selected.topics.reduce((sum,topic)=>sum+topic.entries.length,0);

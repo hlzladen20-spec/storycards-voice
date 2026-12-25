@@ -23,8 +23,8 @@ export function initialVocabulary(now=Date.now()) {
  return {version:2,words:[],dailyLimit:15,newLimit:3,autoIncrease:true,history:[],totalActiveMs:0};
 }
 export function setVocabularySettings(state,{dailyLimit,newLimit,autoIncrease}) {
- if(!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>50)throw Error('Bitte 1 bis 50 Vokabelkarten pro Tag wählen.');
- if(!Number.isInteger(newLimit)||newLimit<0||newLimit>15||newLimit>dailyLimit)throw Error('Neue Karten: 0 bis 15, höchstens so viele wie dein Tagesziel.');
+ if(!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>50)throw Error('Bitte 1 bis 50 Vokabeln pro Tag wählen.');
+ if(!Number.isInteger(newLimit)||newLimit<0||newLimit>15||newLimit>dailyLimit)throw Error('Neue Vokabeln: 0 bis 15, höchstens so viele wie dein Tagesziel.');
  const lesson=state.lesson;
  const unstarted=lesson && (!(lesson.rated||[]).length && !lesson.activeMs || !lesson.ids.length);
  return {...state,dailyLimit,newLimit,autoIncrease:Boolean(autoIncrease),lesson:unstarted?null:lesson};

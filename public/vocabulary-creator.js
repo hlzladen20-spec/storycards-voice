@@ -10,7 +10,7 @@ export function setupVocabularyCreator({anchor,course,onSave,onLearn,onListen,re
  <p class="vocab-create-status" role="status" aria-live="polite"></p>
  <div class="vocab-create-preview" hidden><h4>Wähle deinen Satz</h4><div class="vocab-create-choices" role="group" aria-label="Bedeutung und Satz auswählen"></div>
  <form class="vocab-create-save"><label>Deutsch (2–6 Wörter)<input name="front" maxlength="70" required></label><label>${course.name} (2–6 Wörter)<input name="back" maxlength="70" required></label><button type="button" class="ghost vocab-create-listen">🔊 Satz anhören</button><button type="submit" class="primary">Zum Vokabeltrainer hinzufügen</button></form></div>
- <button type="button" class="secondary vocab-create-learn" hidden>Zum Vokabeltrainer →</button><button type="button" class="ghost vocab-create-cancel">Schließen</button>`;
+ <button type="button" class="secondary vocab-create-learn" hidden>Zum Vokabeltrainer →</button><details class="vocab-create-manual"><summary>Lieber selbst einen Satz eintippen</summary></details><button type="button" class="ghost vocab-create-cancel">Schließen</button>`;
  anchor.after(open,area);
  const $=selector=>area.querySelector(selector),form=$('.vocab-create-request'),preview=$('.vocab-create-preview'),saveForm=$('.vocab-create-save');
  const word=form.querySelector('[name=word]'),context=form.querySelector('[name=context]'),front=saveForm.querySelector('[name=front]'),back=saveForm.querySelector('[name=back]'),generate=form.querySelector('button');
@@ -53,5 +53,5 @@ export function setupVocabularyCreator({anchor,course,onSave,onLearn,onListen,re
    status.textContent='✓ Im Vokabeltrainer gespeichert. Der Satz wird in einer neuen Portion eingeplant; deine laufende Runde bleibt unverändert.';$('.vocab-create-learn').hidden=false;
   }catch(error){status.textContent=error.message;}
  };
- return {area,reset:()=>{reset();area.hidden=true;open.setAttribute('aria-expanded','false');}};
+ return {area,manualSlot:area.querySelector('.vocab-create-manual'),reset:()=>{reset();area.hidden=true;open.setAttribute('aria-expanded','false');}};
 }

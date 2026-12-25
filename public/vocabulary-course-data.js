@@ -1098,12 +1098,12 @@ although|obwohl
 however|jedoch
 therefore|deshalb
 unless|es sei denn
-until|bis
-since|seit
-before|bevor
-after|nachher oder nachdem
-during|während eines Zeitraums
-while|während etwas geschieht
+by then|bis dahin
+as long as|solange
+beforehand|vorher
+whereas|wohingegen
+in the meantime|in der Zwischenzeit
+whenever|immer wenn
 as soon as|sobald
 at least|mindestens
 in advance|im Voraus
@@ -1141,7 +1141,7 @@ develop|entwickeln
 achieve|erreichen
 manage|bewältigen
 organise|organisieren
-discuss|diskutieren
+clarify|klären
 attend|teilnehmen an
 contribute|beitragen
 cooperate|zusammenarbeiten

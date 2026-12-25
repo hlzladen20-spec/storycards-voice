@@ -12,12 +12,12 @@ export function vocabularyGoalProgress(vocabulary={},target){
 export function setupVocabularyGoal(host,{getVocabulary,getGoal,onSave}){
  const node=(tag,text='')=>{const element=document.createElement(tag);element.textContent=text;return element;};
  host.className='vocabulary-goal';
- const title=node('h4','Dein Wortschatzziel'),count=node('strong'),bar=node('progress'),hint=node('p'),note=node('small','Gekonnt ist eine Karte, wenn du sie an zwei verschiedenen Tagen gewusst hast. Ein Kurzsatz zählt als eine Karte.'),editor=node('details'),summary=node('summary'),form=node('form'),label=node('label','Dein Gesamtziel · Vokabelkarten'),input=node('input'),save=node('button','Ziel speichern'),status=node('p');
+ const title=node('h4','Dein Wortschatzziel'),count=node('strong'),bar=node('progress'),hint=node('p'),note=node('small','Gekonnt ist eine Vokabel, wenn du sie an zwei verschiedenen Tagen gewusst hast. Ein ganzer Satz zählt als eine Vokabel.'),editor=node('details'),summary=node('summary'),form=node('form'),label=node('label','Dein Gesamtziel · Vokabeln'),input=node('input'),save=node('button','Ziel speichern'),status=node('p');
  bar.setAttribute('aria-label','Fortschritt zu deinem Wortschatzziel');status.setAttribute('role','status');
  input.type='number';input.min='1';input.max='10000';input.step='1';input.required=true;input.placeholder='z. B. 500';save.type='submit';save.className='secondary';label.append(input);form.append(label,save,status);editor.append(summary,form);editor.hidden=!onSave;host.append(title,count,bar,hint,note,editor);
  function refresh(){
   const progress=vocabularyGoalProgress(getVocabulary(),getGoal());
-  count.textContent=progress.goal===null?`${progress.known} Vokabelkarten gekonnt`:`${progress.known} von ${progress.goal} Vokabelkarten gekonnt`;
+  count.textContent=progress.goal===null?`${progress.known} Vokabeln gekonnt`:`${progress.known} von ${progress.goal} Vokabeln gekonnt`;
   bar.hidden=progress.goal===null;bar.max=progress.goal||1;bar.value=Math.min(progress.known,bar.max);
   hint.textContent=progress.goal===null?'Setze dir ein Gesamtziel und sieh, wie dein Wortschatz wächst.':progress.remaining?`${progress.percent.toLocaleString('de-DE')} % geschafft · noch ${progress.remaining} bis zu deinem Ziel.`:'✓ Wortschatzziel erreicht! Du kannst dein nächstes Ziel setzen.';
   summary.textContent=progress.goal===null?'Wortschatzziel setzen':'Ziel ändern';if(!editor.open)input.value=progress.goal===null?'':String(progress.goal);

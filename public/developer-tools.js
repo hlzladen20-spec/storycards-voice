@@ -27,7 +27,7 @@ export function setupDeveloperTools({profile,isAdmin=false,deviceStorage,isBusy,
  const area=document.createElement('details');area.className='profile-card developer-tools';
  area.innerHTML=`<summary>Entwicklerwerkzeuge</summary>
  <label><input type="checkbox" class="developer-enabled"> Entwicklermodus auf diesem Gerät aktivieren</label>
- <p>Nur zum Testen: Heutige Sprechzeit, Tageslektion und Vokabelrunde erneut freigeben. Statistik, Lernserie, Niveau, Karten und SRS-Termine bleiben erhalten. Weitere Testübungen zählen normal zur Statistik. Gilt für das aktuell geöffnete Konto und die Lernsprache, auch bei der Synchronisierung.</p>
+ <p>Nur zum Testen: Heutige Sprechzeit, Tageslektion und Vokabelrunde erneut freigeben. Statistik, Lernserie, Niveau, Vokabeln und Wiederholungstermine bleiben erhalten. Weitere Testübungen zählen normal zur Statistik. Gilt für das aktuell geöffnete Konto und die Lernsprache, auch bei der Synchronisierung.</p>
  <button type="button" class="secondary developer-reset" disabled>Heutigen Lernstand zurücksetzen</button>
  <p class="developer-status" role="status" aria-live="polite"></p>`;
  host.append(area);
@@ -39,7 +39,7 @@ export function setupDeveloperTools({profile,isAdmin=false,deviceStorage,isBusy,
  button.onclick=async()=>{
   if(!enabled.checked)return;
   if(isBusy()){status.textContent='Bitte zuerst das laufende Gespräch, die Aufnahme oder die Auswertung beenden.';return;}
-  if(!await confirm('Sprechzeit, Tageslektion und Vokabelrunde starten erneut. Statistik, Lernserie, Niveau, Karten und Wiederholungstermine bleiben erhalten.'))return;
+  if(!await confirm('Sprechzeit, Tageslektion und Vokabelrunde starten erneut. Statistik, Lernserie, Niveau, Vokabeln und Wiederholungstermine bleiben erhalten.'))return;
   if(!enabled.checked)return;
   if(isBusy()){status.textContent='Der Lernstand wird gerade verwendet. Bitte erst den laufenden Vorgang beenden.';return;}
   try{onReset();status.textContent='✓ Heute wieder freigeschaltet. Statistik und langfristiger Lernfortschritt sind unverändert.';}

@@ -17,11 +17,13 @@ export function learningQuality(profile={}){
 }
 export function renderLearningQuality(host,profile,{onPractice=()=>{},getCoachName=()=> 'Emma'}={}){
  const data=learningQuality(profile),node=(tag,text)=>{const element=document.createElement(tag);element.textContent=text;return element;};
- host.replaceChildren(node('h3','Deine Lernentwicklung'),node('p','Vorläufige Hinweise aus eigenen Gesprächsbeiträgen. Keine Prozentwerte und keine Sprachprüfung.'));
+ // Before there is a level, the level card alone shows the progress towards it.
+ host.hidden=!proficiencyView(profile).level;
+ host.replaceChildren(node('h3','Deine Sprachbereiche'),node('p','Vorläufige Hinweise aus eigenen Gesprächsbeiträgen. Keine Prozentwerte und keine Sprachprüfung.'));
  const list=node('div','');list.className='quality-skills';
  for(const skill of data.skills){
   const row=node('div','');row.className='quality-skill';
-  row.append(node('strong',skill.label),node('span',skill.level?`ungefähr ${skill.level}`:`${Math.min(3,skill.samples)}/3 Gesprächsbelege`));
+  row.append(node('strong',skill.label),node('span',skill.level?`ungefähr ${skill.level}`:'noch offen'));
   const scale=node('div','');scale.className='quality-scale';scale.setAttribute('aria-label',skill.level?`${skill.label}: ungefähr ${skill.level}`:'Noch nicht genügend Belege');
   for(const level of proficiencyLevels){const point=node('span',level);if(level===skill.level)point.className='current';scale.append(point);}row.append(scale);
   if(skill.previous)row.append(node('small',`Vorherige 3 → letzte 3 auswertbare Gespräche: ${skill.previous} → ${skill.level}. ${skill.trend>0?'Hinweis auf Entwicklung.':skill.trend<0?'Zuletzt anspruchsvoller oder unsicherer – weitere Gespräche abwarten.':'In diesem Bereich zuletzt ähnlich eingeordnet.'}`));

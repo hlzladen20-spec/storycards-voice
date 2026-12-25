@@ -25,11 +25,9 @@ export function setupProficiencyUI({getProfile,getCards,getVocabulary,getStats,o
   for(const level of proficiencyLevels){const point=node('li',level);if(level===view.level){point.className='current';point.setAttribute('aria-current','step');}path.append(point);}
   profilePath.append(path,node('p',view.legacy?'Frühere Schätzung (unbestätigt): '+view.level:view.level?'Ungefähr '+view.level+' · '+view.stage:'Dein Startpunkt wird noch eingeschätzt.'));
   if(view.legacy)profilePath.append(node('small',coachLabel('Neue auswertbare Gespräche mit Emma helfen, diese ältere Einordnung zu überprüfen.')));
-  if(view.level&&!view.legacy){const progress=node('progress','');progress.max=5;progress.value=view.completed;progress.setAttribute('aria-label','Bestätigte Lernziele auf deinem aktuellen Niveau');profilePath.append(progress,node('small',view.completed+' von 5 Lernzielen mehrfach gezeigt · keine Prozentzahl bis zum nächsten Niveau.'));
-   const goals=node('ul','');goals.className='path-next-goals';for(const goal of view.goals.filter(goal=>!goal.confirmed).slice(0,3))goals.append(node('li',goal.label));profilePath.append(node('h4','Deine nächsten Lernziele'),goals);
-  }else if(!view.level)profilePath.append(assessmentProgress(view));
+  if(!view.level)profilePath.append(assessmentProgress(view));
   profilePath.append(node('small',coachLabel('Die Einschätzung entsteht aus Gesprächen mit Emma und ist kein offizielles Prüfungsergebnis.')));
-  const details=node('button','Belege und Entwicklung ansehen →');details.type='button';details.className='ghost';details.onclick=onDetails;profilePath.append(details);
+  const details=node('button','Alles zu deinem Niveau ansehen →');details.type='button';details.className='ghost';details.onclick=onDetails;profilePath.append(details);
  }
 
  if(onCheck){profileGoal.append(checkButton(),disclosure(`Was ist der ${course.name}-Check?`,node('p',`Freiwillig: Statt auf drei Gespräche zu warten, kannst du einen kurzen ${course.name}-Check machen. Bei genügend eigenen Antworten liefert er eine erste Orientierung. Du kannst ihn später wiederholen; er überschreibt deinen bisherigen Lernstand nicht.`)));}
@@ -70,7 +68,7 @@ export function setupProficiencyUI({getProfile,getCards,getVocabulary,getStats,o
   if(!view.level){home.append(assessmentProgress(view),node('small','Sprich pro Gespräch mindestens 4 eigene Antworten mit zusammen etwa 40 Wörtern. Es zählt nach dem Beenden und erfolgreicher Auswertung – nicht nur die Gesprächszeit.'));}
   home.append(node('small',view.level?`${view.completed}/5 Lernziele gefestigt · Details ›`:'Dein Lernweg A1–C2 · Details ›'));
   panel.replaceChildren(node('h3','Dein Sprachlevel · A1 bis C2'));
-  if(view.legacy)panel.append(node('p',coachLabel('Alte, unbestätigte Einordnung: Weitere normale Gespräche mit Emma helfen bei der neuen Einschätzung. Alte Ergebnisse werden nicht in die neue Einstufung hineingemittelt. Deine Karten und Lernstatistik bleiben erhalten.')));
+  if(view.legacy)panel.append(node('p',coachLabel('Alte, unbestätigte Einordnung: Weitere normale Gespräche mit Emma helfen bei der neuen Einschätzung. Alte Ergebnisse werden nicht in die neue Einstufung hineingemittelt. Deine Vokabeln und Lernstatistik bleiben erhalten.')));
   const assessmentNotes=[];
   if(view.reason)assessmentNotes.push(node('h4','Begründung'),node('p',view.reason));
   if(view.limits)assessmentNotes.push(node('h4','Noch nicht gesichert'),node('p',view.limits));

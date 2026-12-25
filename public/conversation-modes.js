@@ -6,7 +6,7 @@ const modes = {
  reisen: {label:'Reisen',hint:'Hotel, Flughafen, Restaurant und nach dem Weg fragen.',context:'travel situations: checking into a hotel, airports, ordering food abroad, asking for directions'},
  beruf: {label:'Beruf',hint:'Mit Kollegen sprechen, Aufgaben erklären und Transporte planen.',context:'workplace situations, colleagues, explaining tasks and arranging timber transport'},
  einkaufen: {label:'Einkaufen',hint:'Nach Produkten, Preisen und Größen fragen.',context:'shopping situations: asking about products, prices, sizes and paying'},
- rollenspiel: {label:'Rollenspiel',hint:'Eine kurze Alltagssituation mit verteilten Rollen.',context:'one simple practical role play; take a fitting counterpart role'},
+ rollenspiel: {label:'Rollenspiel',hint:'Szenen außerhalb von Reisen: Arzt, Vorstellungsgespräch, Nachbarn.',context:'one simple practical role play outside of travel, for example at the doctor, a job interview, with neighbours or a phone call; take a fitting counterpart role'},
  ueberraschung: {label:'Überraschung',hint:'Emma wählt ein neues, leichtes Gesprächsthema.',context:'one pleasant accessible surprise topic chosen by you; vary it between conversations'},
  schwaechen: {label:'Schwächen trainieren',hint:'Wörter aus deinem Trainer und schwierige Formulierungen im Gespräch anwenden.',context:'a natural conversation built around the provided learning focus and previously difficult phrases; if none exist, use easy everyday questions to discover difficulties without inventing past mistakes'}
 };

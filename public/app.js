@@ -8,7 +8,7 @@ import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
 import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
-import {dailyLearningGoals} from '/daily-learning-goals.js';
+import {dailyLearningGoals,withFinishedStory} from '/daily-learning-goals.js';
 import {setupStreakRewardsUI} from "/streak-rewards-ui.js";
 import { speakingGoal, remainingSpeakingSeconds, addSpeakingSeconds, approveAnotherSpeakingLesson } from "/speaking-goal.js";
 import { setupVocabularyTrainer } from "/vocabulary-trainer.js";
@@ -418,7 +418,7 @@ function updateHomeProgress() {
  const words=Array.isArray(vocabulary.words)?vocabulary.words:[];
  const known=knownWords({words}).length;
  $("homeVocabulary").textContent=`${known}/${words.length}`;
- $("homeVocabularyButton").setAttribute("aria-label",`${known} von ${words.length} Vokabelkarten gekonnt. Alle Vokabelkarten anzeigen`);
+ $("homeVocabularyButton").setAttribute("aria-label",`${known} von ${words.length} Vokabeln gekonnt. Alle Vokabeln anzeigen`);
  streakRewardsUI?.refresh();
  quickLearningUI?.refresh();
 }
@@ -473,7 +473,7 @@ function setFinishBusy(busy) {
   if (!busy) { setFinishLabel(); return; }
   finishButton.classList.add("creating-cards");
   finishButton.setAttribute("aria-busy", "true");
-  finishButton.innerHTML = '<span class="cards-loading-spinner" aria-hidden="true"></span><small>Erstelle Karten</small>';
+  finishButton.innerHTML = '<span class="cards-loading-spinner" aria-hidden="true"></span><small>Auswertung läuft</small>';
 }
 function setEmmaSpeaking(speaking) { emmaPortrait.setSpeaking(speaking); }
 function addMessage(role, text) { if (!text?.trim()) return; const el = document.createElement("p"); el.className = `message ${role}`; if (role === "coach") { const avatar = document.createElement("img"); avatar.className = "emma-mini"; avatar.src = "/emma-coach.png"; avatar.alt = coachUi("Emma"); const bubble = document.createElement("span"); bubble.textContent = text; el.append(avatar, bubble); } else { el.textContent = text; } messages.append(el); messages.scrollTop = messages.scrollHeight; }
@@ -734,7 +734,7 @@ async function finishSession() {
     try{learningStorage.save('stats',measured);learningStats=measured;}catch{console.warn('Sprachmesswerte konnten noch nicht gespeichert werden.');}
   }
   if (!transcript.length) { status.textContent = "Noch kein Gespräch zum Auswerten. Versuch es noch einmal."; startButton.disabled = false; startButton.textContent = "🎙 Gespräch starten"; setFinishBusy(false); finishingSession=false; return; }
-  status.textContent = "Ich erstelle deine persönlichen Karten …";
+  status.textContent = "Ich werte dein Gespräch aus …";
   const checkState=englishCheck,evaluationId=String(checkState?.id||startedAt),totalSeconds=(checkState?(checkState.previousSeconds||0):continuedSpeakingSeconds)+sessionCountedSeconds;
   const completeEvaluation=(data,warning='')=>{
     const newCards=normaliseCards(data.cards),focus=cleanFocus(data.focus);
@@ -746,7 +746,7 @@ async function finishSession() {
     if(note)learningProfile={...learningProfile,conversationNote:note};
     cards=[...cards,...newCards];rememberFocus(focus);saveCards();recordCompletedSession(totalSeconds);sessionWasEvaluated=true;
     proficiencyUI?.render();
-    status.textContent=warning||`${newCards.length} neue Karten sind bereit.`;startButton.disabled=false;startButton.textContent='🎙 Weiter sprechen';
+    status.textContent=warning||`Deine Auswertung ist fertig.`;startButton.disabled=false;startButton.textContent='🎙 Weiter sprechen';
     showSummary(newCards,focus,data.review,totalSeconds);
     if(addedVocabulary>0)$('summaryText').textContent+=addedVocabulary===1?' Ein neuer Übungssatz ist in deinem Vokabeltrainer.':` ${addedVocabulary} neue Übungssätze sind in deinem Vokabeltrainer.`;
     proficiencyUI?.renderCheckResult(checkState?evaluationId:null,report);
@@ -756,11 +756,11 @@ async function finishSession() {
   try {
     const response=await fetch('/api/flashcards',{method:'POST',signal:AbortSignal.timeout(75000),headers:{'Content-Type':'application/json'},body:JSON.stringify({language:activeCourse.target,mode:englishCheck?'niveaucheck':$('conversationMode').value,transcript})});
     const data=await response.json();if(!response.ok)throw new Error(typeof data.error==='string'?data.error:'Die Auswertung konnte nicht geladen werden.');
-    if(!Array.isArray(data.cards))throw new Error('Die Karten-Antwort konnte nicht gelesen werden.');
+    if(!Array.isArray(data.cards))throw new Error('Die Auswertung konnte nicht gelesen werden.');
     responseDecoded=true;
     completeEvaluation(data);
   } catch(error){
-    if(!responseDecoded && checkState?.assessment && checkAssessment(checkState.assessment,transcript).ready && !sessionWasEvaluated)completeEvaluation({cards:[],focus:[]},'Deine Einstufung ist gespeichert. Zusätzliche Lernkarten konnten wegen eines technischen Fehlers nicht erstellt werden.');
+    if(!responseDecoded && checkState?.assessment && checkAssessment(checkState.assessment,transcript).ready && !sessionWasEvaluated)completeEvaluation({cards:[],focus:[]},'Deine Einstufung ist gespeichert. Zusätzliche Übungssätze konnten wegen eines technischen Fehlers nicht erstellt werden.');
     else{status.textContent=error.name==='TimeoutError'?'Die Auswertung dauert zu lange. Bitte erneut beenden.':error.message;startButton.disabled=false;startButton.textContent='🎙 Weiter sprechen';finishButton.disabled=false;setMicState('Auswertung technisch fehlgeschlagen · erneut beenden zum Wiederholen');}
   }
   finally{setFinishBusy(false);finishingSession=false;refreshSpeakingGoal();}
@@ -860,7 +860,7 @@ function showReview(includeAll = false) { $('cardLibrary')?.classList.add('hidde
   repairFailed=false;delete $("card").dataset.finished;renderCard();
 }
 function fillInsightList(id, items, kind) { const list = $(id); list.replaceChildren(); items.forEach((item) => { const row = document.createElement("li"); row.textContent = item; row.className = kind; list.append(row); }); }
-function showStatistics() { proficiencyUI?.renderCharts(); $('cardLibrary')?.classList.add('hidden'); renderLearningWeek($("statistics"),learningStats); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("profile").classList.add("hidden"); $("statistics").classList.remove("hidden"); const known = renderLearnedStatistics($("statistics"),cards,learningStorage.load("vocabulary",{words:[]}),activeCourse).vocabulary; const focus = cleanFocus(learningProfile.focus); $("statConversations").textContent = Number(learningStats.conversations || 0); $("statMinutes").textContent = Number(learningStats.minutes || 0); $("statCards").textContent = known; const streak=learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays); $("statStreak").textContent=streak+(streak===1?" Tag":" Tage"); const strengths = []; if (Number(learningStats.conversations || 0)) strengths.push("Regelmäßig sprechen"); if (known) strengths.push("Vokabeln wiederholen"); if (cards.length) strengths.push("Eigene Sätze lernen"); fillInsightList("strengthList", strengths.length ? strengths : ["Dein erster Schritt ist gemacht"], "strength"); fillInsightList("workList", focus.length ? focus.map((item) => item.pattern) : ["Freies Sprechen", "Neue Wörter festigen"], "work"); }
+function showStatistics() { proficiencyUI?.renderCharts(); $('cardLibrary')?.classList.add('hidden'); renderLearningWeek($("statistics"),learningStats); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("profile").classList.add("hidden"); $("statistics").classList.remove("hidden"); const known = renderLearnedStatistics($("statistics"),cards,learningStorage.load("vocabulary",{words:[]}),activeCourse).vocabulary; const focus = cleanFocus(learningProfile.focus); $("statConversations").textContent = Number(learningStats.conversations || 0); $("statMinutes").textContent = Number(learningStats.minutes || 0); $("statCards").textContent = known; const streak=learningStreak(learningStats.practiceDays,new Date(),learningStats.streakRewards?.protectedDays); $("statStreak").textContent=streak+(streak===1?" Tag":" Tage"); const strengths = []; if (Number(learningStats.conversations || 0)) strengths.push("Regelmäßig sprechen"); if (known) strengths.push("Vokabeln wiederholen"); if (APP_FEATURES.sentencePractice && cards.length) strengths.push("Eigene Sätze lernen"); fillInsightList("strengthList", strengths.length ? strengths : ["Dein erster Schritt ist gemacht"], "strength"); fillInsightList("workList", focus.length ? focus.map((item) => item.pattern) : ["Freies Sprechen", "Neue Wörter festigen"], "work"); }
 function showProfile() { if(hasActiveConversation()&&!isPaused&&!timeExpired)togglePause(); $('cardLibrary')?.classList.add('hidden'); $("vocabulary")?.classList.add("hidden");$("cardChoice").classList.add("hidden"); document.body.classList.remove("in-conversation"); $("home").classList.add("hidden"); $("practice").classList.add("hidden"); $("summary").classList.add("hidden"); $("cards").classList.add("hidden"); $("statistics").classList.add("hidden"); $("profile").classList.remove("hidden"); }
 function renderCard() {
   cardSpeech.stop();
@@ -929,10 +929,10 @@ account.mount($("profile"), () => hasActiveConversation() || startButton.disable
 mountAdminUsage($("profile"),accountIdentity);
 const conversationSummary=setupConversationSummary({course:activeCourse,onCelebrate:playLessonFanfare});
 learningStrategy=setupLearningStrategy(activeCourse);
-setupVoiceSettings({profile:$('profile'),isBusy:()=>reconnecting||finishingSession||Boolean(startButton.disabled&&!sessionBudgetDate),getVoice:selectedCoachVoice,getChangeHint:()=>coachVoicePending()?'Beim Fortsetzen übernimmt dein laufendes Gespräch diese Stimme.':'Karten und Vokabeln nutzen die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.',onChange:voice=>{const next={...learningProfile,emmaVoice:voice};learningStorage.save('profile',next);learningProfile=next;}});
+setupVoiceSettings({profile:$('profile'),isBusy:()=>reconnecting||finishingSession||Boolean(startButton.disabled&&!sessionBudgetDate),getVoice:selectedCoachVoice,getChangeHint:()=>coachVoicePending()?'Beim Fortsetzen übernimmt dein laufendes Gespräch diese Stimme.':'Der Vokabeltrainer nutzt die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.',onChange:voice=>{const next={...learningProfile,emmaVoice:voice};learningStorage.save('profile',next);learningProfile=next;}});
 const vocabularyTrainer=setupVocabularyTrainer({speech:cardSpeech,exactTarget:APP_FEATURES.exactVocabularyTarget,course:activeCourse,storage:learningStorage,getCards:()=>cards,getQuickMode:()=>quickToday(learningStats),onDelete:word=>archiveRemovedReviews([word],'vocabulary'),onPractice:recordPracticeDay,onChange:updateHomeProgress,onOpen:()=>{showCardChoice();$("cardChoice").classList.add("hidden");}});
 setupWordTranslation({messages,language:activeCourse.target,wordStatus:vocabularyTrainer.conversationWordStatus,queueWord:vocabularyTrainer.queueConversationWord,removeWord:vocabularyTrainer.removeConversationWord});
-setupStory({entry:$('storyEntryButton'),course:activeCourse,getVoice:selectedCoachVoice,getCoachName:currentCoachName,getProfile:()=>learningProfile,saveProfile:next=>{learningStorage.save('profile',next);learningProfile=next;},getVocabulary:()=>learningStorage.load('vocabulary',{}),onPractice:recordPracticeDay,
+setupStory({entry:$('storyEntryButton'),course:activeCourse,getVoice:selectedCoachVoice,getCoachName:currentCoachName,getProfile:()=>learningProfile,saveProfile:next=>{learningStorage.save('profile',next);learningProfile=next;},getVocabulary:()=>learningStorage.load('vocabulary',{}),onPractice:recordPracticeDay,onComplete:()=>{learningStats=withFinishedStory(learningStats);saveStats();updateHomeProgress();},
  onOpen:()=>{cardSpeech.stop();if(hasActiveConversation()&&!isPaused&&!timeExpired)togglePause();},
  words:{language:activeCourse.target,wordStatus:vocabularyTrainer.conversationWordStatus,queueWord:vocabularyTrainer.queueConversationWord,removeWord:vocabularyTrainer.removeConversationWord}});
 vocabularyMark=setupVocabularyMark({storage:learningStorage,getCard:()=>queue[0],onChange:updateHomeProgress});

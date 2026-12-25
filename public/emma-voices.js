@@ -31,10 +31,10 @@ export function resolveVoice(value='marin'){
  if(!EMMA_VOICES.includes(value))throw new RangeError('Unbekannte Stimme.');
  return value;
 }
-export function setupVoiceSettings({profile,getVoice,onChange,isBusy=()=>false,getChangeHint=()=> 'Karten und Vokabeln nutzen die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.'}){
+export function setupVoiceSettings({profile,getVoice,onChange,isBusy=()=>false,getChangeHint=()=> 'Der Vokabeltrainer nutzt die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.'}){
  const section=profile.querySelector('.coach-choice');section.replaceChildren();
  const title=document.createElement('strong');
- const hint=document.createElement('p');hint.textContent='Wähle deinen Sprachcoach. Du kannst auch in einer laufenden Lektion wechseln. Ein pausiertes Gespräch übernimmt die Stimme beim Fortsetzen. Karten und Vokabeln nutzen dieselbe gewählte KI-Stimme. Beim ersten Vorlesen entstehen zusätzliche KI-Kosten; bereits geladene Sätze werden zwischengespeichert.';
+ const hint=document.createElement('p');hint.textContent='Wähle deinen Sprachcoach. Du kannst auch in einer laufenden Lektion wechseln. Ein pausiertes Gespräch übernimmt die Stimme beim Fortsetzen. Der Vokabeltrainer nutzt dieselbe gewählte KI-Stimme. Beim ersten Vorlesen entstehen zusätzliche KI-Kosten; bereits geladene Sätze werden zwischengespeichert.';
  const choices=document.createElement('div');choices.className='emma-voice-choices';
  const status=document.createElement('p');status.setAttribute('role','status');
  function refresh(){title.textContent='Dein Sprachcoach · '+coachName(getVoice());for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.voice===getVoice()));}

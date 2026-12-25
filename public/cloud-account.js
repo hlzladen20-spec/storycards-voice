@@ -21,7 +21,7 @@ export async function initCloudAccount(raw) {
     const result=await client.auth.getSession();
     if(result.error) throw result.error;
     session=result.data.session;
-  } catch(error) { errorText='Anmeldung derzeit nicht erreichbar. Deine lokalen Karten bleiben gespeichert. Bitte erneut versuchen.'; }
+  } catch(error) { errorText='Anmeldung derzeit nicht erreichbar. Deine lokalen Vokabeln bleiben gespeichert. Bitte erneut versuchen.'; }
   if(recovery.active(session)) {
     await showPasswordRecovery({client,session,context:recovery,redirectTo:SITE}).finished;
     const fresh=await client?.auth.getSession();session=fresh?.data?.session||null;
@@ -194,7 +194,7 @@ export async function initCloudAccount(raw) {
       busy();const current=storage.snapshot();
       const meaningful=hasLearningProgress(current);
       if(meaningful) {notice='Dein Konto enthält bereits Lerndaten. Sie werden nicht überschrieben. Die bisherigen lokalen Daten bleiben ohne Anmeldung verfügbar.';return;}
-      if(!await confirmDialog({title:'Lokale Lerndaten übernehmen?',message:'Deine bisherigen Karten, Lernstände und Einstellungen werden in dieses Konto kopiert.',note:'Die Daten ohne Anmeldung bleiben auf diesem Gerät erhalten.',confirmText:'Daten übernehmen'})){notice='Übernahme abgebrochen. Deine Lerndaten bleiben unverändert.';return;}
+      if(!await confirmDialog({title:'Lokale Lerndaten übernehmen?',message:'Deine bisherigen Vokabeln, Lernstände und Einstellungen werden in dieses Konto kopiert.',note:'Die Daten ohne Anmeldung bleiben auf diesem Gerät erhalten.',confirmText:'Daten übernehmen'})){notice='Übernahme abgebrochen. Deine Lerndaten bleiben unverändert.';return;}
       busy();
       importGuest();await sync();location.reload();
     });

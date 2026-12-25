@@ -19,7 +19,7 @@ export async function requireAccount(account,raw){
  const guest=guestSnapshot(raw);
  if(hasLearningProgress(guest)&&!raw.getItem(`storycards-import-choice:${account.user.id}`)){
   const empty=!hasLearningProgress(account.storage.snapshot());
-  const accepted=await confirmDialog({title:'Deinen bisherigen Lernstand übernehmen?',message:empty?'Auf diesem Gerät liegen schon Karten oder Lernfortschritte ohne Konto. Möchtest du sie in dein angemeldetes Konto kopieren?':'Dein Konto und dieses Gerät enthalten bereits Lernstände. Es wird nichts automatisch überschrieben. Du kannst die lokalen Daten im Profil sichern.',note:'Die ursprünglichen lokalen Daten bleiben in jedem Fall erhalten.',confirmText:empty?'Lernstand übernehmen':'Verstanden',cancelText:empty?'Später':'Schließen'});
+  const accepted=await confirmDialog({title:'Deinen bisherigen Lernstand übernehmen?',message:empty?'Auf diesem Gerät liegen schon Vokabeln oder Lernfortschritte ohne Konto. Möchtest du sie in dein angemeldetes Konto kopieren?':'Dein Konto und dieses Gerät enthalten bereits Lernstände. Es wird nichts automatisch überschrieben. Du kannst die lokalen Daten im Profil sichern.',note:'Die ursprünglichen lokalen Daten bleiben in jedem Fall erhalten.',confirmText:empty?'Lernstand übernehmen':'Verstanden',cancelText:empty?'Später':'Schließen'});
   if(empty&&accepted){account.importGuest();await account.sync();}
   if(accepted)raw.setItem(`storycards-import-choice:${account.user.id}`,'seen');
  }

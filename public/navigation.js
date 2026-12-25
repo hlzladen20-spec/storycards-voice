@@ -4,7 +4,7 @@ import {decorateInterfaceIcons,interfaceIcon} from './interface-icons.js';
 const conversationNav = document.createElement('nav');
 conversationNav.className = 'bottom-nav conversation-nav';
 conversationNav.setAttribute('aria-label', 'Hauptmenü');
-for (const [label, target] of [['Home', 'homeNavButton'], ['Karten', 'cardsNavButton'], ['Statistiken', 'progressNavButton'], ['Profil', 'profileNavButton']]) {
+for (const [label, target] of [['Home', 'homeNavButton'], ['Vokabeln', 'cardsNavButton'], ['Statistiken', 'progressNavButton'], ['Profil', 'profileNavButton']]) {
   const button = document.createElement('button');
   button.type = 'button';
   const caption = document.createElement('small');
@@ -15,7 +15,7 @@ for (const [label, target] of [['Home', 'homeNavButton'], ['Karten', 'cardsNavBu
 }
 document.getElementById('practice').append(conversationNav);
 
-const drawings = {Home:'home',Karten:'cards',Statistiken:'chart',Profil:'user'};
+const drawings = {Home:'home',Vokabeln:'cards',Statistiken:'chart',Profil:'user'};
 function decorateNavigation(){document.querySelectorAll('.bottom-nav button').forEach((button) => {
   const label = button.querySelector('small');
   if (!label) return;

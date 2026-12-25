@@ -19,7 +19,7 @@ function toBase64(blob){
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
 }
 
-export function setupStory({entry,course,getVoice,getCoachName,getProfile,saveProfile,getVocabulary,onPractice=()=>{},onOpen=()=>{},words,request=authenticatedFetch}){
+export function setupStory({entry,course,getVoice,getCoachName,getProfile,saveProfile,getVocabulary,onPractice=()=>{},onComplete=()=>{},onOpen=()=>{},words,request=authenticatedFetch}){
  const panel=el('section','panel hidden story-screen');panel.id='story';
  const top=el('div','story-topbar');
  const back=button('icon-button','‹',()=>goHome());back.setAttribute('aria-label','Zurück');
@@ -27,7 +27,7 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
  const view=el('div','story-view');
  const text=el('div','story-text');
  const nav=el('nav','bottom-nav');nav.setAttribute('aria-label','Hauptmenü');
- for(const [label,icon,target] of [['Home','home','homeNavButton'],['Karten','cards','cardsNavButton'],['Statistiken','chart','progressNavButton'],['Profil','user','profileNavButton']]){
+ for(const [label,icon,target] of [['Home','home','homeNavButton'],['Vokabeln','cards','cardsNavButton'],['Statistiken','chart','progressNavButton'],['Profil','user','profileNavButton']]){
   const item=button('','',()=>document.getElementById(target).click());
   item.innerHTML=interfaceIcon(icon);item.append(el('small','',label));nav.append(item);
  }
@@ -174,6 +174,7 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
 
  function resultScreen(right){
   onPractice();
+  onComplete();
   show(
    eyebrow(story.title),
    el('p','story-score',`${right} von ${story.questions.length}`),
