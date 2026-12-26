@@ -7,7 +7,7 @@ export function hasLearningProgress(data){
    if(key.endsWith(':cards'))return Array.isArray(v)&&v.length>0;
    if(key.endsWith(':vocabulary'))return (v.words?.length||0)>0||(v.history?.length||0)>0;
    if(key.endsWith(':stats'))return Object.entries(v).some(([name,n])=>!['version'].includes(name)&&(typeof n==='number'?n>0:Array.isArray(n)?n.length>0:n&&typeof n==='object'?Object.keys(n).length>0:false));
-   if(key.endsWith(':profile'))return (v.proficiency?.sessions?.length||0)>0||(v.focus?.length||0)>0;
+   if(key.endsWith(':profile'))return (v.proficiency?.sessions?.length||0)>0||(v.focus?.length||0)>0||(v.mistakes?.length||0)>0;
    return false;
   }catch{return true;}
  });

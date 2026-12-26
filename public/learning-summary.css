@@ -14,3 +14,23 @@
 .learning-strategy-dialog::backdrop{background:#12392e80}.learning-strategy-dialog h2{font-size:1.4rem}.learning-strategy-dialog p{font-size:1rem;line-height:1.5;margin:14px 0 22px}
 .card-vocabulary-toolbar{display:flex;align-items:center;gap:8px;flex:none;font-size:.75rem}.card-vocabulary-toolbar[hidden]{display:none}.card-vocabulary-mark{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:.75rem;min-height:34px}.card-vocabulary-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.card-vocabulary-mark[aria-pressed=true]{background:#e0f1e7}.card-vocabulary-mark:disabled{opacity:.5}
 @media(prefers-reduced-motion:reduce){.summary-cheer{animation:none}}
+.summary-corrections,.mistake-memory{text-align:left;margin:0 0 16px}
+.summary-corrections[hidden],.mistake-memory[hidden]{display:none}
+.summary-corrections h3,.mistake-memory h3{font-size:1rem;margin:0 0 8px}
+.mistake-card{display:block;background:#fffdf7;border:1px solid #dce7dc;border-radius:12px;padding:12px 14px;margin:8px 0;overflow-wrap:anywhere}
+.mistake-head,.mistake-card>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.mistake-card>summary{cursor:pointer;list-style:none}.mistake-card>summary::-webkit-details-marker{display:none}
+.mistake-card>summary small{flex-basis:100%;opacity:.7}
+.mistake-head strong,.mistake-card>summary strong{font-size:.92rem;flex:1 1 60%}
+.mistake-chip{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;background:#eaf1e6;color:#285c50;white-space:nowrap}
+.mistake-often>summary .mistake-chip{background:#f7e9d7;color:#8a5a1c}
+.mistake-sentences p{display:flex;gap:8px;margin:6px 0;font-size:.9rem;line-height:1.45}
+.mistake-sentences p>span{flex:0 0 5.4em;opacity:.65;font-size:.8rem;padding-top:1px}
+.mistake-sentences q{quotes:none}
+.mistake-before q{text-decoration:line-through;text-decoration-color:#b98a5a}
+.mistake-style .mistake-before q{text-decoration:none}
+.mistake-after q{font-weight:600;color:#285c50}
+.mistake-sentences .mistake-why{display:block;opacity:.8;font-size:.84rem}
+.mistake-note{font-size:.8rem;opacity:.75;line-height:1.45;margin:4px 0}
+.mistake-remove{font-size:.8rem;margin-top:4px}
+.mistake-more>summary{cursor:pointer;font-size:.86rem;padding:6px 0}
