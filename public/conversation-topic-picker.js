@@ -4,6 +4,17 @@ import {topicIconNames} from './interface-icons.js';
 
 const hints={essen:'Gerichte, Rezepte & Restaurant',politik:'Gesellschaft & Meinungen',alltag:'Dein Tag & Hobbys',reisen:'Unterwegs & im Urlaub',beruf:'Kollegen & Aufgaben',einkaufen:'Produkte & Preise',rollenspiel:'Arzt, Job, Nachbarn',ueberraschung:'Emma sucht ein Thema aus',schwaechen:'Deine schwierigen Wörter und Sätze üben'};
 
+const topicChoices=(select,coach)=>Array.from(select.options).map(option=>({value:option.value,label:conversationMode(option.value).label,iconName:topicIconNames[option.value],hint:option.value==='ueberraschung'?coach+' sucht ein Thema aus':hints[option.value]}));
+
+// Before a new conversation: ask what it should be about. False means the learner went back.
+export async function askTopic({select,onSelect,choose=chooseDialog,getCoachName=()=> 'Emma',pickSituation}){
+ const choices=topicChoices(select,getCoachName());
+ const choice=await choose({title:'Worüber möchtest du sprechen?',message:'Tippe auf ein Thema, dann geht es los.',choices,selected:select.value,cancelText:'Zurück'});
+ if(!choice || !choices.some(item=>item.value===choice))return false;
+ if(choice==='reisen' && pickSituation)return Boolean(await pickSituation());
+ onSelect(choice);return true;
+}
+
 export function setupConversationTopicPicker({button,select,onSelect,isLocked=()=>false,choose=chooseDialog,notice=noticeDialog,course={name:'Englisch'},getCoachName=()=> 'Emma',pickSituation}){
  let opened=false;
  button.classList.add('topic-picker-trigger');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Gesprächsthema wählen');
@@ -13,7 +24,7 @@ export function setupConversationTopicPicker({button,select,onSelect,isLocked=()
   if(isLocked()){await notice({title:`Du bist im ${course.name}-Check`,message:getCoachName()+' führt dich durch die Aufgaben des Checks. Danach kannst du wieder ein eigenes Gesprächsthema auswählen.'});return;}
   opened=true;button.setAttribute('aria-expanded','true');
   try{
-   const choices=Array.from(select.options).map(option=>({value:option.value,label:conversationMode(option.value).label,iconName:topicIconNames[option.value],hint:option.value==='ueberraschung'?getCoachName()+' sucht ein Thema aus':hints[option.value]}));
+   const choices=topicChoices(select,getCoachName());
    const choice=await choose({title:'Worüber sprechen wir?',message:'Tippe auf ein Thema. '+getCoachName()+' greift es bei der nächsten Antwort auf.',choices,selected:select.value});
    if(!choice || !choices.some(item=>item.value===choice) || isLocked())return;
    // Reisen opens its scenes, also when it is already the current topic.

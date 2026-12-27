@@ -19,7 +19,7 @@ function toBase64(blob){
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
 }
 
-export function setupStory({entry,course,getVoice,getCoachName,getProfile,saveProfile,getVocabulary,onPractice=()=>{},onComplete=()=>{},onOpen=()=>{},words,request=authenticatedFetch}){
+export function setupStory({entry,course,getVoice,getCoachName,getProfile,saveProfile,getVocabulary,onPractice=()=>{},onComplete=()=>{},onRepeat=()=>{},onOpen=()=>{},words,request=authenticatedFetch}){
  const panel=el('section','panel hidden story-screen');panel.id='story';
  const top=el('div','story-topbar');
  const back=button('icon-button','‹',()=>goBack());back.setAttribute('aria-label','Zurück');
@@ -205,16 +205,18 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
    button('primary story-main','Sätze nachsprechen',()=>shadowScreen(0)),button('story-link','Neue Geschichte',()=>setupScreen()));
  }
 
+ let repeated=0;
  function shadowScreen(at){
   quiet();const mine=visit;
+  if(at===0)repeated=0;
   if(at>=story.practice.length){
    playerChanged=null;
-   show(el('p','story-score','Geschafft!'),el('p','story-lead',`${story.practice.length} Sätze laut nachgesprochen.`),
+   show(el('p','story-score','Geschafft!'),el('p','story-lead',`${repeated} von ${story.practice.length} Sätzen laut nachgesprochen.`),
     button('primary story-main','Neue Geschichte',()=>setupScreen()),button('story-secondary','Geschichte lesen',()=>readScreen()),button('story-link','Zum Trainer',goBack));
    return;
   }
   const index=story.practice[at],sentence=story.sentences[index];
-  let round=1,busy=false;
+  let round=1,busy=false,counted=false;
   const counter=eyebrow('');
   const count=()=>{counter.textContent=`Satz ${at+1} von ${story.practice.length} · Durchgang ${Math.min(round,ROUNDS)} von ${ROUNDS}`;};
   const line=el('p','story-sentence',sentence.text);
@@ -255,6 +257,8 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
     line.replaceChildren(...result.words.flatMap((word,position)=>[...(position?[' ']:[]),el('span',word.heard?'story-heard':'story-missed',word.text)]));
     info.textContent=repeatFeedback(result);
     round++;count();onPractice();
+    // Each sentence counts once for the daily goal, as soon as something of it was understood.
+    if(!counted&&result.words.some(word=>word.heard)){counted=true;repeated++;onRepeat();}
     next.textContent=at===story.practice.length-1?'Abschließen':'Nächster Satz';
     if(round>ROUNDS){next.className='primary story-main';record.className='story-secondary story-record';}
    }catch(error){if(mine===visit)info.textContent=error.message||'Die Aufnahme konnte nicht geprüft werden.';}

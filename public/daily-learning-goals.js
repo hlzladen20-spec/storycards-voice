@@ -2,8 +2,13 @@ import {calendarDayKey} from './learning-streak.js';
 import {initialVocabulary,personalVocabularyRound,vocabularyLesson,vocabularyDailyProgress} from './vocabulary.js';
 import {quickToday,dailyAmount} from './quick-learning.js';
 
-// A finished listening story counts like an extra round, but is never required.
+// Listening and repeating is part of the daily goal: one story with its questions and five repeated sentences.
+export const SHADOW_SENTENCES=5;
 export const withFinishedStory=(stats,now=new Date())=>({...stats,storyDay:calendarDayKey(now)});
+export function withRepeatedSentence(stats,now=new Date()){
+ const day=calendarDayKey(now),before=stats.shadowing?.day===day?Math.max(0,Number(stats.shadowing.count)||0):0;
+ return {...stats,shadowing:{day,count:before+1}};
+}
 
 // Read-only projection of the existing rounds. Opening Home never completes one.
 export function dailyLearningGoals({stats={},minutes=10,lesson={},vocabulary={},now=new Date(),sentencePractice=true}){
@@ -16,13 +21,16 @@ export function dailyLearningGoals({stats={},minutes=10,lesson={},vocabulary={},
  const state=vocabularyLesson(personalVocabularyRound({...initialVocabulary(),...vocabulary,quickModeDay:stats.quickModeDay,words:Array.isArray(vocabulary.words)?vocabulary.words:[]}),Number(date));
  const round=state.lesson,vocab=vocabularyDailyProgress(state,now);
  const available=vocab.hasWork,vocabDone=vocab.done;
+ const sentences=dailyAmount(SHADOW_SENTENCES,quickToday(stats,now)),heard=stats.storyDay===day;
+ const repeated=stats.shadowing?.day===day?Math.min(sentences,Math.max(0,Number(stats.shadowing.count)||0)):0;
  const rows=[
   {id:'speaking',label:'Sprechen',done:seconds>=target,detail:`${Math.min(Math.floor(seconds/60),target/60)} / ${target/60} Min.`,available:true},
   ...(sentencePractice?[{id:'cards',label:'Tageslektion & Wiederholungen',done:remaining===0,skipped:!ids.length&&remaining===0,detail:ids.length?`${ids.length-ids.filter(id=>!completed.has(id)).length} / ${ids.length} Karten${(plan.pendingRetries||[]).length?' · Wiederholung offen':''}`:'Keine Karten fällig',available:ids.length>0}]:[]),
-  {id:'vocabulary',label:'Vokabeltrainer',done:!available||vocabDone,skipped:!available&&!vocabDone,detail:vocabDone?'Tagesrunde geschafft':available?`${vocab.completed} / ${vocab.total} Vokabeln erledigt${vocab.repetitions?' · Wiederholungen offen':''}`:'heute nichts fällig',available}
+  {id:'vocabulary',label:'Vokabeltrainer',done:!available||vocabDone,skipped:!available&&!vocabDone,detail:vocabDone?'Tagesrunde geschafft':available?`${vocab.completed} / ${vocab.total} Vokabeln erledigt${vocab.repetitions?' · Wiederholungen offen':''}`:'heute nichts fällig',available},
+  {id:'story',label:'Hören & Nachsprechen',done:heard&&repeated>=sentences,detail:`Geschichte ${heard?'✓':'0 / 1'} · ${repeated} / ${sentences} Sätze`,available:true}
  ];
  const complete=rows.every(row=>row.done);
  const extraVocabulary=round.extraRound===true&&!round.countsAsDaily&&round.closed===true&&round.ids.length>0&&round.queue.length===0&&round.reviewCount>=round.ids.length;
  const counted=rows.filter(row=>!row.skipped);
- return {day,rows,completed:counted.filter(row=>row.done).length,total:counted.length,complete,bonus:complete&&(seconds>=target*2||extraVocabulary||stats.storyDay===day)};
+ return {day,rows,completed:counted.filter(row=>row.done).length,total:counted.length,complete,bonus:complete&&(seconds>=target*2||extraVocabulary)};
 }

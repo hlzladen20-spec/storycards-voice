@@ -1,5 +1,7 @@
 import {calendarDayKey} from './learning-streak.js';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,Math.round(Number(n)||min)));
+// Rough length of one story with questions and repeating.
+export const STORY_MINUTES=5;
 export const LEARNING_PRESETS=Object.freeze({relaxed:{label:'Entspannt',totalMinutes:10},regular:{label:'Regelmäßig',totalMinutes:20},intense:{label:'Intensiv',totalMinutes:30}});
 export function dailyWorkStarted({stats={},lesson={},vocabulary={},sentencePractice=true},now=new Date()){
  const day=calendarDayKey(now),oldDay=`${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
@@ -54,7 +56,7 @@ export function setupLearningPlan({host,getConfiguration,getData,getCurrent,onSa
   if(!sentencePractice)form.elements.cardLimit.disabled=true;
   custom.hidden=mode!=='manual';buttons.forEach(([key,button])=>button.setAttribute('aria-pressed',String(key===mode)));
   saveButton.disabled=pending||sameLearningConfiguration(getConfiguration(),values());
-  const plan=estimatedLearningPlan(values(),{...getData(),sentencePractice});preview.textContent=`Dein Ziel · höchstens ca. ${plan.totalMinutes} Min.: ${plan.speakingMinutes} Min. sprechen${sentencePractice?` · bis zu ${plan.cardLimit} Satzkarten`:''} · ${exactVocabularyTarget?'':'bis zu '}${plan.vocabularyLimit} Vokabeln. ${exactVocabularyTarget?'Gibt es heute weniger Vokabeln, ist der Plan auf Home kürzer.':'Auf Home siehst du die Schätzung für die tatsächlich heutige Portion.'}`;
+  const plan=estimatedLearningPlan(values(),{...getData(),sentencePractice});preview.textContent=`Dein Ziel · höchstens ca. ${plan.totalMinutes} Min.: ${plan.speakingMinutes} Min. sprechen${sentencePractice?` · bis zu ${plan.cardLimit} Satzkarten`:''} · ${exactVocabularyTarget?'':'bis zu '}${plan.vocabularyLimit} Vokabeln. Dazu Hören & Nachsprechen, ca. ${STORY_MINUTES} Min. ${exactVocabularyTarget?'Gibt es heute weniger Vokabeln, ist der Plan auf Home kürzer.':'Auf Home siehst du die Schätzung für die tatsächlich heutige Portion.'}`;
  }
  form.oninput=refresh;
  form.onsubmit=async event=>{event.preventDefault();if(pending||sameLearningConfiguration(getConfiguration(),values())||!form.reportValidity())return;pending=true;form.querySelectorAll('button,input').forEach(el=>el.disabled=true);try{await onSave(values());}catch(error){status.textContent=error.message||'Dein Plan konnte nicht gespeichert werden.';}finally{pending=false;form.querySelectorAll('button,input').forEach(el=>el.disabled=false);refresh();}};

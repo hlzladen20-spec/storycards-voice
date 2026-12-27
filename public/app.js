@@ -8,7 +8,7 @@ import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
 import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
-import {dailyLearningGoals,withFinishedStory} from '/daily-learning-goals.js';
+import {dailyLearningGoals,withFinishedStory,withRepeatedSentence} from '/daily-learning-goals.js';
 import {setupStreakRewardsUI} from "/streak-rewards-ui.js";
 import { speakingGoal, remainingSpeakingSeconds, addSpeakingSeconds, approveAnotherSpeakingLesson } from "/speaking-goal.js";
 import { setupVocabularyTrainer } from "/vocabulary-trainer.js";
@@ -38,7 +38,7 @@ import {renderLearningWeek} from '/learning-week.js';
 import {renderLearnedStatistics} from '/statistics-learned.js';
 import {createEmmaAvatar} from '/emma-avatar.js';
 import {confirmDialog,noticeDialog,chooseDialog} from '/app-dialog.js';
-import {setupConversationTopicPicker} from '/conversation-topic-picker.js';
+import {askTopic,setupConversationTopicPicker} from '/conversation-topic-picker.js';
 import {setupStory} from '/story.js';
 import {courseText,courseInstruction} from '/language-courses.js';
 import {applyCourseLabels} from '/language-ui.js';
@@ -471,8 +471,6 @@ function selectConversationMode(value,persist=true) {
  const mode=conversationMode(value);
  const option=Array.from($("conversationMode").options).find(option=>conversationMode(option.value)===mode);
  $("conversationMode").value=option?.value||"alltag";
- document.querySelectorAll("[data-home-mode]").forEach(tile=>{const active=tile.dataset.homeMode===$("conversationMode").value;tile.classList.toggle("active",active);tile.setAttribute("aria-pressed",String(active));});
- $("homeModeHint").textContent=coachUi(`${mode.label}: ${conversationMode(value,learningProfile.travelSituation).hint}`);
  if(persist){learningProfile={...learningProfile,conversationMode:$("conversationMode").value};learningStorage.save("profile",learningProfile);}
  sendCoachInstructions();
 }
@@ -922,17 +920,23 @@ async function pickTravelSituation() {
  const practised=learningProfile.travelPractised;
  const current=$("conversationMode").value==='reisen'?learningProfile.travelSituation||FREE_TRAVEL:'';
  const choice=await chooseDialog({title:'Was willst du üben?',message:travelProgress(practised),choices:travelChoices(practised),selected:current,cancelText:'Zurück'});
- if(!choice || englishCheck)return;
+ if(!choice || englishCheck)return false;
  learningProfile={...learningProfile,travelSituation:choice===FREE_TRAVEL?'':choice};
  travelPractice.reset();
  selectConversationMode('reisen');
+ return true;
 }
-document.querySelectorAll("[data-home-mode]").forEach(button=>button.addEventListener("click",()=>button.dataset.homeMode==='reisen'?pickTravelSituation():selectConversationMode(button.dataset.homeMode)));
 $("conversationMode").addEventListener("change",()=>selectConversationMode($("conversationMode").value));
 selectConversationMode(learningProfile.conversationMode||"alltag",false);
 setupConversationTopicPicker({getCoachName:currentCoachName,course:activeCourse,button:$('conversationSettingsButton'),select:$('conversationMode'),onSelect:selectConversationMode,pickSituation:pickTravelSituation,isLocked:()=>Boolean(englishCheck)});
 $("homeVocabularyButton").addEventListener("click",()=>{showProfile();const list=document.querySelector(".vocab-management .vocab-manager");if(list){revealProfileTarget(list);list.scrollIntoView({block:"start",behavior:"smooth"});}});
-$("homeStartButton").addEventListener("click", () => { showPractice(); startSession(); });
+async function startFromHome(){
+ // Only a new conversation asks for its topic; a running or interrupted one simply continues.
+ const fresh=!hasActiveConversation()&&!englishCheck&&!conversationIssue&&!reconnecting&&!timeExpired&&!startButton.disabled&&!finishButton.classList.contains('creating-cards');
+ if(fresh&&!await askTopic({select:$('conversationMode'),onSelect:selectConversationMode,getCoachName:currentCoachName,pickSituation:pickTravelSituation}))return;
+ showPractice();startSession();
+}
+$("homeStartButton").addEventListener("click", startFromHome);
 $("homeDetailsButton").addEventListener("click", showStatistics);
 updateHomeProgress();
 refreshSpeakingGoal();
@@ -946,7 +950,7 @@ learningStrategy=setupLearningStrategy(activeCourse);
 setupVoiceSettings({profile:$('profile'),isBusy:()=>reconnecting||finishingSession||Boolean(startButton.disabled&&!sessionBudgetDate),getVoice:selectedCoachVoice,getChangeHint:()=>coachVoicePending()?'Beim Fortsetzen übernimmt dein laufendes Gespräch diese Stimme.':'Der Vokabeltrainer nutzt die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.',onChange:voice=>{const next={...learningProfile,emmaVoice:voice};learningStorage.save('profile',next);learningProfile=next;}});
 const vocabularyTrainer=setupVocabularyTrainer({speech:cardSpeech,exactTarget:APP_FEATURES.exactVocabularyTarget,course:activeCourse,storage:learningStorage,getCards:()=>cards,getQuickMode:()=>quickToday(learningStats),onDelete:word=>archiveRemovedReviews([word],'vocabulary'),onPractice:recordPracticeDay,onChange:updateHomeProgress,onOpen:()=>{showCardChoice();$("cardChoice").classList.add("hidden");}});
 setupWordTranslation({messages,language:activeCourse.target,wordStatus:vocabularyTrainer.conversationWordStatus,queueWord:vocabularyTrainer.queueConversationWord,removeWord:vocabularyTrainer.removeConversationWord});
-setupStory({entry:$('storyEntryButton'),course:activeCourse,getVoice:selectedCoachVoice,getCoachName:currentCoachName,getProfile:()=>learningProfile,saveProfile:next=>{learningStorage.save('profile',next);learningProfile=next;},getVocabulary:()=>learningStorage.load('vocabulary',{}),onPractice:recordPracticeDay,onComplete:()=>{learningStats=withFinishedStory(learningStats);saveStats();updateHomeProgress();},
+setupStory({entry:$('storyEntryButton'),course:activeCourse,getVoice:selectedCoachVoice,getCoachName:currentCoachName,getProfile:()=>learningProfile,saveProfile:next=>{learningStorage.save('profile',next);learningProfile=next;},getVocabulary:()=>learningStorage.load('vocabulary',{}),onPractice:recordPracticeDay,onComplete:()=>{learningStats=withFinishedStory(learningStats);saveStats();updateHomeProgress();},onRepeat:()=>{learningStats=withRepeatedSentence(learningStats);saveStats();updateHomeProgress();},
  onOpen:()=>{cardSpeech.stop();if(hasActiveConversation()&&!isPaused&&!timeExpired)togglePause();},
  words:{language:activeCourse.target,wordStatus:vocabularyTrainer.conversationWordStatus,queueWord:vocabularyTrainer.queueConversationWord,removeWord:vocabularyTrainer.removeConversationWord}});
 vocabularyMark=setupVocabularyMark({storage:learningStorage,getCard:()=>queue[0],onChange:updateHomeProgress});
@@ -970,14 +974,14 @@ streakRewardsUI=setupStreakRewardsUI({
   $('statStreak').textContent=streak+(streak===1?' Tag':' Tage');
  },
  getProgress:()=>dailyLearningGoals({sentencePractice:APP_FEATURES.sentencePractice,stats:learningStats,minutes:dailySpeakingMinutes,lesson:prepareDailyLesson(),vocabulary:learningStorage.load('vocabulary',{})}),
- onLearn:()=>{const goal=dailyLearningGoals({sentencePractice:APP_FEATURES.sentencePractice,stats:learningStats,minutes:dailySpeakingMinutes,lesson:prepareDailyLesson(),vocabulary:learningStorage.load('vocabulary',{})});const next=goal.rows.find(row=>!row.done);if(next?.id==='speaking'){$('homeStartButton').click();}else if(next?.id==='cards'){showReview();}else if(next?.id==='vocabulary'){$('vocabularyChoiceButton').click();}else showCardChoice();},
+ onLearn:()=>{const goal=dailyLearningGoals({sentencePractice:APP_FEATURES.sentencePractice,stats:learningStats,minutes:dailySpeakingMinutes,lesson:prepareDailyLesson(),vocabulary:learningStorage.load('vocabulary',{})});const next=goal.rows.find(row=>!row.done);if(next?.id==='speaking'){$('homeStartButton').click();}else if(next?.id==='cards'){showReview();}else if(next?.id==='vocabulary'){$('vocabularyChoiceButton').click();}else if(next?.id==='story'){$('storyEntryButton').click();}else showCardChoice();},
  saveStats:next=>{learningStorage.save('stats',next);learningStats=next;updateHomeProgress();},
  isBusy:()=>hasActiveConversation() || Boolean(sessionBudgetDate) || Boolean(transcript.length&&!sessionWasEvaluated) || finishingSession || englishCheckPromptOpen || speakingPromptOpen || reviewRecorder?.state==='recording' || answerStarting || repairingCards
 });
 setupCardLibrary({sentencePractice:APP_FEATURES.sentencePractice,root:document.querySelector('main.app'),profile:$('profile'),choice:$('cardChoice')});
 setupSectionCollapse(document.querySelector('main.app'));
 applyFeatureVisibility();
-document.addEventListener('storycards-targeted-practice',()=>{selectConversationMode('schwaechen');showHome();$('homeStartButton').click();});
+document.addEventListener('storycards-targeted-practice',()=>{selectConversationMode('schwaechen');showHome();showPractice();startSession();});
 quickLearningUI=setupQuickLearning({host:document.querySelector('.home-card'),getStats:()=>learningStats,
  isBusy:()=>hasActiveConversation()||finishingSession||Boolean(sessionBudgetDate)||Boolean(transcript.length&&!sessionWasEvaluated)||reviewRecorder?.state==='recording'||answerStarting,
  notice:noticeDialog,onChange:enabled=>{
@@ -990,7 +994,7 @@ quickLearningUI=setupQuickLearning({host:document.querySelector('.home-card'),ge
 });
 
 setupBackNavigation({onHome:()=>{if(hasActiveConversation()&&!isPaused)togglePause();showHome();}});
-function refreshCoachIdentity(){applyCoachLabels(document,selectedCoachVoice());const mode=conversationMode($('conversationMode').value,learningProfile.travelSituation);$('homeModeHint').textContent=coachUi(`${mode.label}: ${mode.hint}`);refreshHomeLearning();proficiencyUI?.render();}
+function refreshCoachIdentity(){applyCoachLabels(document,selectedCoachVoice());refreshHomeLearning();proficiencyUI?.render();}
 document.addEventListener('storycards-voice-changed',()=>{cardSpeech.clear();refreshCoachIdentity();});
 refreshCoachIdentity();
 

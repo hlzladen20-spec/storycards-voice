@@ -7,7 +7,7 @@ export function setupStreakRewardsUI({host,pointsHost=null,rescueHost=null,onRes
  button.type='button';button.className='secondary';status.className='streak-rewards-status';status.setAttribute('role','status');
  const details=document.createElement('details'),summary=document.createElement('summary'),headline=document.createElement('h3'),progress=document.createElement('progress'),steps=document.createElement('div'),learn=document.createElement('button');
  summary.textContent='So funktionieren deine Lernpunkte';details.append(summary,help);
- help.textContent=`${DAILY_POINTS} Punkte für dein vollständiges Tagesziel: Sprechen und die geplante Vokabelrunde. Weitere ${DAILY_POINTS} Punkte für eine vollständige zusätzliche Sprechlektion, Vokabelrunde oder Hörgeschichte. Jede Gutschrift gibt es einmal pro Tag. Noch keine Vokabeln? Dann ist dieser Teil nicht nötig. ${STREAK_RESCUE_COST} Punkte retten einen ausgelassenen Tag. ${QUICK_DAY_COST} Punkte kostet „Heute wenig Zeit?“. Bereits verdiente Punkte bleiben erhalten.`;
+ help.textContent=`${DAILY_POINTS} Punkte für dein vollständiges Tagesziel: Sprechen, die geplante Vokabelrunde sowie Hören & Nachsprechen. Weitere ${DAILY_POINTS} Punkte für eine vollständige zusätzliche Sprechlektion oder Vokabelrunde. Jede Gutschrift gibt es einmal pro Tag. Noch keine Vokabeln? Dann ist dieser Teil nicht nötig. ${STREAK_RESCUE_COST} Punkte retten einen ausgelassenen Tag. ${QUICK_DAY_COST} Punkte kostet „Heute wenig Zeit?“. Bereits verdiente Punkte bleiben erhalten.`;
  learn.type='button';learn.className='primary';learn.onclick=onLearn;steps.className='learning-goal-steps';progress.max=3;
  area.append(title,details,button,status,headline,progress,steps,learn);host.after(area);let pending=false;
  if(pointsHost){title.className='learning-points-total';title.setAttribute('aria-live','polite');pointsHost.insertBefore(title,pointsHost.querySelector('small'));}
@@ -29,7 +29,7 @@ export function setupStreakRewardsUI({host,pointsHost=null,rescueHost=null,onRes
   // Speaking starts from the button at the top of the page, so it is not offered twice.
   const open=goal?.rows.find(row=>!row.done);
   learn.hidden=Boolean(bonus&&goal?.complete)||open?.id==='speaking';
-  learn.textContent=open?.id==='vocabulary'?'Vokabeln üben':earned&&goal?.complete?`Freiwillig weiterlernen · +${DAILY_POINTS} Bonuspunkte`:'Heute weitermachen';
+  learn.textContent=open?.id==='vocabulary'?'Vokabeln üben':open?.id==='story'?'Hören & Nachsprechen starten':earned&&goal?.complete?`Freiwillig weiterlernen · +${DAILY_POINTS} Bonuspunkte`:'Heute weitermachen';
   area.setAttribute('data-complete',String(Boolean(earned)));
   const yesterday=new Date(now());yesterday.setDate(yesterday.getDate()-1);const dateKey=`${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`,protectedDay=getStats().streakRewards?.protectedDays?.includes(dateKey);
   rescueArea.hidden=!offer&&!protectedDay;rescueTitle.textContent=protectedDay?'🛡 Deine Serie ist geschützt.':'Eine Pause gehört dazu.';
