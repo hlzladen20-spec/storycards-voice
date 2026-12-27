@@ -61,3 +61,7 @@ body:has(#vocabulary:not(.hidden)) .app>header{display:none}
 .app .vocabulary-trainer .vocab-word button.vocab-sample{display:block;flex:none;width:100%;min-height:0;margin:16px 0 0;padding:12px 0 0;border:0;border-top:1px solid #d9e4d4;border-radius:0;background:none;box-shadow:none;color:inherit;font-size:1.02rem;font-weight:600;line-height:1.35}.app .vocabulary-trainer .vocab-word button.vocab-sample::after{content:" ♫";color:#087e69}
 .vocabulary-trainer .vocab-word .vocab-note{display:block;font-size:.84rem;line-height:1.4;color:#637b68;margin:4px 0 0}
 .vocab-create-manual{margin:10px 0}.vocab-create-manual>summary{cursor:pointer;padding:12px 0;line-height:1.4}.library-add-vocabulary{margin:0 0 12px;min-height:44px}
+.vocabulary-trainer .vocab-word button.vocab-another{display:block;flex:none;width:auto;min-height:36px;margin:8px auto 0;padding:5px 12px;border:1px solid #d2e2d2;border-radius:11px;background:#eef5e9;box-shadow:none;color:#153e37;font-size:.82rem;font-weight:600;line-height:1.3}
+.vocabulary-trainer .vocab-word button.vocab-another:disabled{opacity:.6}
+/* Room for the extra button, so the card does not need its own scrollbar. */
+.vocabulary-trainer .vocab-word:has(.vocab-another){max-height:56dvh}

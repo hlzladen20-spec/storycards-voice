@@ -355,3 +355,6 @@ button:focus-visible, summary:focus-visible { outline: 2px solid #227a61; outlin
   .app .home-card .home-countdown { width: 66px; height: 66px; }
   .app .home-progress-grid small { font-size: .62rem; }
 }
+.statistics-overview .total-time { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.statistics-overview .total-time .ui-icon { width: 20px; height: 20px; color: var(--petrol); }
+.statistics-overview .total-time strong { margin-left: auto; font-size: 1.3rem; font-variant-numeric: tabular-nums; }

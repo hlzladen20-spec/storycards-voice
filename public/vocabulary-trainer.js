@@ -5,7 +5,7 @@ import {vocabularyIcon} from './card-vocabulary.js';
 import {calendarDayKey} from './learning-streak.js';
 import {confirmDialog} from './app-dialog.js';
 import {setupVocabularyCreator} from './vocabulary-creator.js';
-import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence,sentenceRetryDelay} from './vocabulary-suggestions.js';
+import {addSuggestedVocabulary,conversationWordStatus,finishConversationVocabulary,queueAssessmentSentence,queueConversationVocabulary,requestAnotherSentence,requestAssessmentSentence,requestVocabularySuggestions,restorePendingConversationWords,saveAssessmentSentence,sentenceRetryDelay,withAnotherSentence} from './vocabulary-suggestions.js';
 import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
@@ -34,23 +34,24 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  let state=trainerState(storage.load('vocabulary',null)),answerCard=null,lastTick=Date.now(),deleting=false,spokenId=null,coursePicker=null,managementLimit=100;
  let sentenceController=null,sentenceTimer=null,pageSuspended=false,sentenceStorageFailed=false;
  let sampleController=null,sampleFailures=0;const sampleSkipped=new Set();
+ let anotherController=null,anotherId=null;
  state={...state,totalActiveMs:vocabularyTotalMs(state)};
  const panel=document.createElement('section');panel.id='vocabulary';panel.className='panel hidden vocabulary-trainer';
  panel.setAttribute('aria-label','Vokabeltrainer');
- panel.innerHTML=`<div class="vocab-toolbar"><button class="ghost vocab-back" type="button">← Vokabeln</button><details class="vocab-menu"><summary aria-label="Weitere Aktionen">⋮</summary><button class="ghost vocab-delete" type="button" aria-label="Aktuelle Vokabel löschen">🗑 Löschen</button><button class="ghost vocab-manage-open" type="button">Verwalten</button><p class="vocab-time"></p></details></div>
+ panel.innerHTML=`<div class="vocab-toolbar"><button class="ghost vocab-back" type="button">← Trainer</button><details class="vocab-menu"><summary aria-label="Weitere Aktionen">⋮</summary><button class="ghost vocab-delete" type="button" aria-label="Aktuelle Vokabel löschen">🗑 Löschen</button><button class="ghost vocab-manage-open" type="button">Verwalten</button><p class="vocab-time"></p></details></div>
  <p class="vocab-collection" hidden></p><div class="vocab-mode-wrap"><button type="button" class="ghost vocab-mode" aria-label="Übungsrichtung wählen" aria-expanded="false" aria-controls="vocabPracticeOptions">Gemischt ▾</button><div id="vocabPracticeOptions" class="vocab-mode-options" role="group" aria-label="Übungsrichtung" hidden><button type="button" data-vocab-mode="mixed">Gemischt<small>Beide Richtungen im Wechsel</small></button><button type="button" data-vocab-mode="de-target">Deutsch → ${course.name}</button><button type="button" data-vocab-mode="target-de">${course.name} → Deutsch</button><button type="button" data-vocab-mode="listening">Hören → Deutsch</button></div></div><p class="vocab-progress" role="status"></p><progress class="vocab-bar" aria-label="Erledigte Vokabeln dieser Lernrunde" max="15" value="0"></progress>
  <div class="vocab-word" tabindex="0" aria-label="Vokabel oder kurzer Satz zur Selbstkontrolle"></div>
  <p class="vocab-audio-status emma-speech-status" role="status"></p><div class="vocab-controls">
  <p class="vocab-status" role="status" aria-live="polite"></p>
  <button class="primary vocab-reveal" type="button">Antwort aufdecken</button>
- <div class="vocab-ratings" role="group" aria-label="Wie sicher war deine Antwort?" hidden><button type="button" data-grade="no" class="secondary">Nochmal</button><button type="button" data-grade="hard" class="secondary">Mit Mühe</button><button type="button" data-grade="yes" class="secondary">Gewusst</button></div>
+ <div class="vocab-ratings" role="group" aria-label="Wie sicher war deine Antwort?" hidden><button type="button" data-grade="no" class="secondary">Zum Vokabeltrainer</button><button type="button" data-grade="hard" class="secondary">Mit Mühe</button><button type="button" data-grade="yes" class="secondary">Gewusst</button></div>
  <button class="secondary vocab-finish" type="button" hidden>Beenden</button>
  <button class="secondary vocab-open-personal" type="button" hidden>Zum Vokabeltrainer →</button>
  <button class="primary vocab-fill" type="button" hidden></button>
  <button class="secondary vocab-discover" type="button" hidden>Neue Wörter im Grundwortschatz entdecken</button>
  <button class="primary vocab-continue" type="button" hidden>Weiterlernen →</button>
  </div>
- <nav class="bottom-nav" aria-label="Hauptmenü"><button type="button" data-target="choiceHomeButton">⌂<small>Home</small></button><button type="button" data-target="choiceCardsButton" class="active">▣<small>Vokabeln</small></button><button type="button" data-target="choiceProgressButton">▥<small>Statistiken</small></button><button type="button" data-target="choiceProfileButton">♙<small>Profil</small></button></nav>`;
+ <nav class="bottom-nav" aria-label="Hauptmenü"><button type="button" data-target="choiceHomeButton">⌂<small>Home</small></button><button type="button" data-target="choiceCardsButton" class="active">▣<small>Trainer</small></button><button type="button" data-target="choiceProgressButton">▥<small>Statistiken</small></button><button type="button" data-target="choiceProfileButton">♙<small>Profil</small></button></nav>`;
  document.querySelector('main.app').append(panel);
  const $=selector=>panel.querySelector(selector),save=()=>{storage.save('vocabulary',state);onChange();};
  const management=document.createElement('section');management.className='profile-card vocab-management';
@@ -100,7 +101,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const question=line(view.question,'h3');question.lang=view.questionLanguage;box.append(label,question);
   if(view.answer){const solution=line(view.answer);solution.className='vocab-solution';solution.lang=view.answerLanguage;box.append(solution);}
   if(view.canListen){const audio=line('Mit '+coach()+' anhören','button');audio.type='button';audio.className='ghost vocab-listen';audio.setAttribute('aria-label',course.name+(word.courseId?'es Wort':'en Satz')+' mit '+coach()+' anhören');audio.onclick=()=>say(view.spokenText,word);box.append(audio);}
-  if(view.answer)sentenceNotes(box,word,view);
+  if(view.answer){sentenceNotes(box,word,view);if(canChangeSentence(word))anotherSentenceButton(box,word);}
   if(view.listening&&!answer&&spokenId!==word.id){spokenId=word.id;say(view.spokenText,word);}
  }
  function sentenceNotes(box,word,view){
@@ -111,6 +112,33 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const sentence=line(word.sample.back,'button');sentence.type='button';sentence.className='ghost vocab-sample';sentence.lang=course.target;
   sentence.setAttribute('aria-label',word.sample.back+' – Satz anhören');sentence.onclick=()=>say(word.sample.back,word);box.append(sentence);
   note(word.sample.front,'vocab-note','de');
+ }
+ // Only cards built around one word can get another sentence; a plain sentence card is the content itself.
+ function canChangeSentence(word){
+  if(word.conversationExamplePending||word.conversationSentenceMissing||word.assessmentSentencePending||word.assessmentSentenceId)return false;
+  return isSingleWord(word)?Boolean(word.sample)||sampleSkipped.has(word.id):Boolean(word.sourceWord);
+ }
+ function anotherSentenceButton(box,word){
+  const missing=isSingleWord(word)&&!word.sample;
+  const another=line(anotherId===word.id?'Satz wird gebildet …':missing?'↻ Satz bilden':'↻ Anderer Satz','button');
+  another.type='button';another.className='ghost vocab-another';another.disabled=Boolean(anotherController);
+  another.onclick=()=>void anotherSentence(word.id);
+  box.append(another);
+ }
+ async function anotherSentence(id){
+  if(anotherController)return;
+  const word=state.words.find(item=>item.id===id);if(!word||!canChangeSentence(word))return;
+  const single=isSingleWord(word),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),40000);
+  const refresh=()=>{if(answerCard?.id===id){answerCard=state.words.find(item=>item.id===id)||answerCard;wordView(answerCard,true);}};
+  anotherController=controller;anotherId=id;$('.vocab-audio-status').textContent='';refresh();
+  try{
+   const sentence=await requestAnotherSentence(word,single,course.target,{signal:controller.signal});
+   const current=trainerState(storage.load('vocabulary',null));
+   state={...current,words:current.words.map(item=>item.id===id?withAnotherSentence(item,sentence,single):item)};
+   storage.save('vocabulary',state);renderLists();onChange();
+  }catch(error){
+   if(!pageSuspended)$('.vocab-audio-status').textContent=error.name==='AbortError'||error instanceof TypeError?'Der Satz konnte gerade nicht gebildet werden. Bitte versuche es noch einmal.':error.message;
+  }finally{clearTimeout(timeout);anotherController=null;anotherId=null;refresh();}
  }
  // One sentence at a time and no retry loop, because each costs an AI request: the next
  // few cards in the trainer, only the revealed word while skimming a course.
@@ -228,17 +256,18 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   wordView(word,Boolean(answerCard));
   for(const button of panel.querySelectorAll('[data-grade]')){
    const rating=button.dataset.grade;
-   button.hidden=assessment&&rating==='hard';
-   if(!answerCard)continue;
+   // „Nochmal“ is gone. The course quiz still uses that button to move a word into the trainer.
+   button.hidden=rating===(assessment?'hard':'no');
+   if(!answerCard||button.hidden)continue;
    const hint=document.createElement('small');
    if(assessment){
     hint.textContent=rating==='yes'?'Abschließen':'Mit Beispielsatz üben';
    }else if(word.courseId){
     hint.textContent=button.dataset.grade==='yes'?reviewIntervalLabel(word,'yes'):'erneut in dieser Runde';
    }else{
-    hint.textContent=rating==='hard'?'2× fehlerfrei':rating==='no'?'3× fehlerfrei':vocabularyNeedsRepeat(word)?'Wiederholung bewerten':reviewIntervalLabel(word,rating);
+    hint.textContent=rating==='hard'?'2× fehlerfrei':vocabularyNeedsRepeat(word)?'Wiederholung bewerten':reviewIntervalLabel(word,rating);
    }
-   const label=assessment&&rating==='no'?'Zum Vokabeltrainer':{no:'Nochmal',hard:'Mit Mühe',yes:'Gewusst'}[rating];
+   const label={no:'Zum Vokabeltrainer',hard:'Mit Mühe',yes:'Gewusst'}[rating];
    button.replaceChildren(line(label,'span'),hint);
   }
   const retryHint=word.courseId?'Wiederholung · einmal richtig reicht':`Wiederholung · ${word.cleanStreak||0} von ${vocabularyRecallTarget(word)} fehlerfrei`;
@@ -371,7 +400,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  document.addEventListener('storycards-vocabulary-changed',()=>{state=trainerState(storage.load('vocabulary',null));answerCard=null;if(!panel.classList.contains('hidden'))render();else renderLists();void processPendingSentences();});
  new MutationObserver(()=>{if(panel.classList.contains('hidden'))cancelPreparedSpeech();}).observe(panel,{attributeFilter:['class']});
  document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.hidden)cancelPreparedSpeech();else void processPendingSentences();});
- window.addEventListener('pagehide',()=>{pageSuspended=true;sentenceController?.abort();sampleController?.abort();clearTimeout(sentenceTimer);tick();});
+ window.addEventListener('pagehide',()=>{pageSuspended=true;sentenceController?.abort();sampleController?.abort();anotherController?.abort();clearTimeout(sentenceTimer);tick();});
  window.addEventListener('pageshow',()=>{pageSuspended=false;void processPendingSentences();});
  window.addEventListener('online',()=>{void processPendingSentences({reconnected:true});});
  setInterval(tick,1000);syncCards();renderLists();
@@ -381,6 +410,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  const addStatus=line('');addStatus.setAttribute('role','status');creator.manualSlot.append(manage('.vocab-add'),addStatus);
  document.addEventListener('storycards-vocabulary-changed',creator.reset);
  coursePicker=setupVocabularyCoursePicker({anchor:creator.area,course,getState:()=>state,onStart:openCollection});
+ // „Hören & Nachsprechen“ belongs to the trainer and sits right below the vocabulary trainer.
+ const story=document.getElementById('storyEntryButton');if(story)button.after?.(story);
  void processPendingSentences();
  document.dispatchEvent?.(new Event('storycards-navigation-updated'));
  return {panel,importReviewedCards,

@@ -1,4 +1,4 @@
-const CACHE = "storycards-shell-word-courses-v120";
+const CACHE = "storycards-shell-word-courses-v121";
 const SHELL = ["/language-courses.js", "/language-ui.js", "/language-courses.css", "/", "/index.html", "/styles.css", "/cards-design.css", "/cards-design.js", "/card-manager.css", "/card-manager.js", "/learning-storage.js", "/account-data.js", "/cloud-account.js", "/cloud-account.css", "/vendor/supabase.js", "/app.js", "/cards.js", "/fsrs.mjs", "/manifest.webmanifest", "/icon.svg"];
 SHELL.push('/natural-premium.css','/interface-icons.js','/navigation.js','/navigation.css');
 SHELL.push('/streak-rewards.js','/streak-rewards-ui.js','/streak-rewards.css');
@@ -51,3 +51,4 @@ SHELL.push('/retention-history.js','/speaking-metrics.js','/learning-chart.js','
 SHELL.push('/vocabulary-directions.js','/sentence-card-deletion.js');
 SHELL.push('/app-features.js','/home-learning.js');
 SHELL.push('/mistake-memory.js');
+SHELL.push('/learning-time.js');

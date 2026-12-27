@@ -32,6 +32,25 @@ export async function requestVocabularySuggestions(input,language,{signal,reques
  if(!response.ok)throw Object.assign(Error(output.error||'Der Satz konnte nicht erstellt werden.'),{status:response.status});
  return cleanVocabularySuggestions(output,input.word);
 }
+// „Anderer Satz“: same word and meaning, a sentence the learner has not had yet.
+export const sentenceText=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/’/g,"'").replace(/[^\p{L}\p{N}']+/gu,' ').trim();
+export function avoidedSentences(value){
+ return Array.isArray(value)?value.filter(text=>typeof text==='string'&&text.trim()&&text.trim().length<=70).map(text=>text.trim()).slice(-6):[];
+}
+const shownSentence=(card,single)=>single?card.sample?.back:card.back;
+export async function requestAnotherSentence(card,single,language,options){
+ const seen=avoidedSentences([...(card.seenSentences||[]),shownSentence(card,single)]);
+ const input=vocabularyRequest({word:single?card.back:card.sourceWord,context:String((single?card.front:card.example)||'').slice(0,160)});
+ const suggestions=await requestVocabularySuggestions({...input,avoid:seen},language,options);
+ const fresh=suggestions.find(item=>!seen.some(old=>sentenceText(old)===sentenceText(item.back)));
+ if(!fresh)throw Error('Gerade kein anderer Satz gefunden. Bitte versuche es noch einmal.');
+ return fresh;
+}
+// The learning progress stays with the word; only its sentence changes.
+export function withAnotherSentence(card,{front,back,meaning},single){
+ const seenSentences=avoidedSentences([...(card.seenSentences||[]),shownSentence(card,single)]);
+ return single?{...card,seenSentences,sample:{front,back,meaning}}:{...card,seenSentences,front,back};
+}
 const timeExamples={
  'a.m.':{back:'It starts at 9 a.m.',front:'Es beginnt um 9 Uhr.',meaning:'vormittags'},
  'p.m.':{back:'We meet at 6 p.m.',front:'Wir treffen uns um 18 Uhr.',meaning:'nachmittags oder abends'}

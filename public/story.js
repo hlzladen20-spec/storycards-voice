@@ -22,14 +22,14 @@ function toBase64(blob){
 export function setupStory({entry,course,getVoice,getCoachName,getProfile,saveProfile,getVocabulary,onPractice=()=>{},onComplete=()=>{},onOpen=()=>{},words,request=authenticatedFetch}){
  const panel=el('section','panel hidden story-screen');panel.id='story';
  const top=el('div','story-topbar');
- const back=button('icon-button','‹',()=>goHome());back.setAttribute('aria-label','Zurück');
+ const back=button('icon-button','‹',()=>goBack());back.setAttribute('aria-label','Zurück');
  top.append(back,el('h2','','Hören & Nachsprechen'),el('span'));
  const view=el('div','story-view');
  const text=el('div','story-text');
  const nav=el('nav','bottom-nav');nav.setAttribute('aria-label','Hauptmenü');
- for(const [label,icon,target] of [['Home','home','homeNavButton'],['Vokabeln','cards','cardsNavButton'],['Statistiken','chart','progressNavButton'],['Profil','user','profileNavButton']]){
+ for(const [label,icon,target] of [['Home','home','homeNavButton'],['Trainer','cards','cardsNavButton'],['Statistiken','chart','progressNavButton'],['Profil','user','profileNavButton']]){
   const item=button('','',()=>document.getElementById(target).click());
-  item.innerHTML=interfaceIcon(icon);item.append(el('small','',label));nav.append(item);
+  item.innerHTML=interfaceIcon(icon);item.append(el('small','',label));if(target==='cardsNavButton')item.className='active';nav.append(item);
  }
  panel.append(top,view,nav);
  document.querySelector('main.app').append(panel);
@@ -39,7 +39,7 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
  let story=null,player=null,generation=null,recorder=null,stream=null,recordTimer=null,visit=0;
  const audio=new Audio();
  const open=()=>!panel.classList.contains('hidden');
- const goHome=()=>document.getElementById('homeNavButton').click();
+ const goBack=()=>document.getElementById('cardsNavButton').click();
 
  function releaseMicrophone(){
   clearTimeout(recordTimer);
@@ -210,7 +210,7 @@ export function setupStory({entry,course,getVoice,getCoachName,getProfile,savePr
   if(at>=story.practice.length){
    playerChanged=null;
    show(el('p','story-score','Geschafft!'),el('p','story-lead',`${story.practice.length} Sätze laut nachgesprochen.`),
-    button('primary story-main','Neue Geschichte',()=>setupScreen()),button('story-secondary','Geschichte lesen',()=>readScreen()),button('story-link','Zur Startseite',goHome));
+    button('primary story-main','Neue Geschichte',()=>setupScreen()),button('story-secondary','Geschichte lesen',()=>readScreen()),button('story-link','Zum Trainer',goBack));
    return;
   }
   const index=story.practice[at],sentence=story.sentences[index];

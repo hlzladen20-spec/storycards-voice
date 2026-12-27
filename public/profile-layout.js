@@ -38,10 +38,10 @@ export function setupProfileLayout({profile,getPlan,getConfiguration=()=>null,ge
   area.addEventListener('storycards-open-profile-page',()=>open(area));return {area,content,entry};
  }
  const legacy=document.createElement('div');legacy.hidden=true;
- for(const part of [find('#profileSpeakingSettings'),find('#profileDailySettings'),find('.vocab-settings'),find('#profileSaveArea')].filter(Boolean))legacy.append(part);
+ for(const part of [find('#profileSpeakingSettings'),find('#profileDailySettings'),find('.vocab-settings'),find('#profileSaveArea'),find('#profileLearningPath')].filter(Boolean))legacy.append(part);
  const goals=page('profileGoalsSection','Lernplan','Tägliche Zeit und eine passende Lernportion',[legacy]);
  setupLearningPlan({host:goals.content,getConfiguration,getData,getCurrent:()=>{const p=getPlan();return {speakingMinutes:p.minutes,cardLimit:p.cards,vocabularyLimit:p.vocabulary};},onSave:onPlanSave,sentencePractice,exactVocabularyTarget});
- page('profileAssessmentSection','Sprachniveau','Dein Lernpfad von A1 bis C2',[find('#profileLearningPath')]);
+ // The language level is not shown in the profile; its card stays hidden for the code that fills it.
  const preferences=page('profilePreferencesSection','Sprache & Stimme','Lernsprache und '+getCoachName(),[find('.language-settings'),find('.coach-choice')]);
  preferences.entry.children[1].setAttribute('data-coach-template','Lernsprache und Emma');
  find('#profileImageSettings')?.remove();find('.developer-tools')?.remove();

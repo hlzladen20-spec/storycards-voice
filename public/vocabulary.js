@@ -137,10 +137,14 @@ export function vocabularyDailyProgress(state,now=new Date()){
  const timedOut=lesson.closed&&lesson.rated?.length>0&&lesson.activeMs>=vocabularySessionSeconds(state,now)*1000;
  return {...progress,pending:lesson.queue.length,repetitions:new Set(lesson.queue.filter(item=>item.retry).map(item=>item.id)).size,done:progress.total>0&&Boolean(timedOut||lesson.closed&&progress.completed===progress.total),hasWork:progress.total>0};
 }
+// Word lists the learner does not want for now. Their data and all progress are kept.
+export const PARKED_COURSES=Object.freeze(['building','everyday']);
+const parkedWord=word=>PARKED_COURSES.includes(word.courseId);
 export function vocabularyCandidates(state,now=Date.now()){
  const filter=state.activeCollection;
  return state.words.filter(word=>{
   if(word.conversationExamplePending)return false;
+  if(!filter&&parkedWord(word))return false;
   if(filter&&(word.courseId!==filter.courseId||filter.topicId&&word.topicId!==filter.topicId))return false;
   if(!word.courseId)return true;
   if(isVocabularyAssessment(state))return !word.lastRating;
@@ -156,7 +160,8 @@ function removeObsoleteReviews(state,lesson,now){
  const dueRetries=new Set(state.words.filter(vocabularyNeedsRepeat).map(word=>word.id));
  const future=new Set(state.words.filter(word=>word.attempts>0&&word.nextReviewAt>now&&!vocabularyNeedsRepeat(word)).map(word=>word.id));
  const waiting=new Set(state.words.filter(word=>word.conversationExamplePending).map(word=>word.id));
- const obsolete=new Set(queued.filter(item=>waiting.has(item.id)||completed.has(item.id)||future.has(item.id)&&!item.developerReplay||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
+ const parked=new Set(state.activeCollection?[]:state.words.filter(parkedWord).map(word=>word.id));
+ const obsolete=new Set(queued.filter(item=>parked.has(item.id)||waiting.has(item.id)||completed.has(item.id)||future.has(item.id)&&!item.developerReplay||item.retry&&!dueRetries.has(item.id)).map(item=>item.id));
  if(!obsolete.size)return lesson;
  const rated=new Set(lesson.rated||[]);
  const keepPlanned=id=>!obsolete.has(id)||rated.has(id);

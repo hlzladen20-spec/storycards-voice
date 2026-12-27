@@ -1,5 +1,7 @@
 import {VOCABULARY_COURSES,vocabularyCollectionProgress,vocabularyCollectionIndex} from './vocabulary-collections.js';
 import {englishVocabularyForm} from './vocabulary-english-form.js';
+import {PARKED_COURSES} from './vocabulary.js';
+const OFFERED_COURSES=VOCABULARY_COURSES.filter(item=>!PARKED_COURSES.includes(item.id));
 const node=(tag,text='',className='')=>{const element=document.createElement(tag);element.textContent=text;if(className)element.className=className;return element;};
 export function setupVocabularyCoursePicker({anchor,getState,onStart,course}){
  if(course.target!=='en')return null;
@@ -11,7 +13,7 @@ export function setupVocabularyCoursePicker({anchor,getState,onStart,course}){
   const bar=node('progress'),label=node('small');bar.setAttribute('aria-label','Gekonnte Vokabeln: '+(collection.topicId?'Thema':'Wortschatz'));
   host.append(bar,label);progressViews.push({bar,label,collection});
  }
- for(const item of VOCABULARY_COURSES){
+ for(const item of OFFERED_COURSES){
   const entry=node('article','','word-course-entry'),button=node('button','','word-course-button');button.type='button';
   button.append(node('strong',item.title),node('span','›'));button.onclick=()=>open(item.id);courseButtons.set(item.id,button);entry.append(button);progress(entry,{courseId:item.id});list.append(entry);
  }
@@ -20,9 +22,9 @@ export function setupVocabularyCoursePicker({anchor,getState,onStart,course}){
  }
  function reset(){choice.classList.remove('word-course-open');catalog.hidden=true;list.hidden=false;refresh();}
  function open(courseId){
-  const selected=VOCABULARY_COURSES.find(item=>item.id===courseId);if(!selected)return;
-  progressViews.splice(VOCABULARY_COURSES.length);catalog.replaceChildren();list.hidden=true;catalog.hidden=false;choice.classList.add('word-course-open');
-  const back=node('button','‹ Vokabeln','ghost word-course-back');back.type='button';back.onclick=()=>{reset();courseButtons.get(courseId)?.focus();};
+  const selected=OFFERED_COURSES.find(item=>item.id===courseId);if(!selected)return;
+  progressViews.splice(OFFERED_COURSES.length);catalog.replaceChildren();list.hidden=true;catalog.hidden=false;choice.classList.add('word-course-open');
+  const back=node('button','‹ Trainer','ghost word-course-back');back.type='button';back.onclick=()=>{reset();courseButtons.get(courseId)?.focus();};
   const heading=node('h2',selected.title),summary=node('div','','word-course-summary');
   progress(summary,{courseId});
   const count=selected.topics.reduce((sum,topic)=>sum+topic.entries.length,0);

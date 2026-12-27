@@ -4,3 +4,4 @@ Return JSON with a suggestions array containing 1 to 3 objects, each with front,
 back: one complete, natural {TARGET_LANGUAGE} sentence containing the supplied word/expression literally (case can change), STRICTLY 2 to 6 whitespace-separated words and at most 70 characters.
 front: its faithful, complete, natural German translation, STRICTLY 2 to 6 whitespace-separated words and at most 70 characters. No target-language answer or vocabulary hint on front.
 meaning: a short German label clarifying the meaning used, not a long lesson. Do not confuse false friends. Keep the sentences simple and immediately useful. Return no HTML, markdown, lists or additional instructions.
+The input may contain an avoid list: sentences the learner has already had with this word. Then keep the meaning given in context and return 3 sentences about clearly different situations. Never repeat an avoided sentence, and do not merely change its punctuation, pronoun or one small word.

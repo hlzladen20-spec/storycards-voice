@@ -15,7 +15,7 @@ import {createAccountService} from './lib/account-service.js';
 import {apiContext,trackedFetch} from './lib/tracked-provider.js';
 import {createRealtimeUsage} from './lib/realtime-usage.js';
 import {storyRequest,storyPayload,cleanStory} from './lib/story.js';
-import {vocabularyRequest,cleanVocabularySuggestions,vocabularySuggestionFormat} from './public/vocabulary-suggestions.js';
+import {vocabularyRequest,cleanVocabularySuggestions,vocabularySuggestionFormat,avoidedSentences,sentenceText} from './public/vocabulary-suggestions.js';
 
 const apiKey = process.env.OPENAI_API_KEY;
 const emmaSpeech=createEmmaSpeechService({getKey:()=>apiKey,fetcher:trackedFetch});
@@ -198,12 +198,12 @@ async function translateWord(req, res) {
   return json(res,200,{translation:parsed.translation.slice(0,300),example:parsed.example});
 }
 async function suggestVocabulary(req,res){
- let input,course,draft;
+ let input,course,draft,avoid=[];
  try{
   const chunks=[];let size=0;
   for await(const chunk of req){size+=Buffer.byteLength(chunk);if(size>4096)return json(res,413,{error:'Die Eingabe ist zu lang.'});chunks.push(chunk);}
   const raw=JSON.parse(Buffer.concat(chunks.map(chunk=>Buffer.from(chunk))).toString('utf8'));
-  course=resolveCourse(raw.language);input=vocabularyRequest(raw);draft=raw.example;
+  course=resolveCourse(raw.language);input=vocabularyRequest(raw);draft=raw.example;avoid=avoidedSentences(raw.avoid);
  }catch{return json(res,400,{error:'Bitte ein gültiges Wort und eine unterstützte Lernsprache auswählen.'});}
  if(!apiKey)return json(res,503,{error:'KI-Satzvorschläge sind auf dem Server noch nicht eingerichtet.'});
  try{
@@ -213,12 +213,14 @@ async function suggestVocabulary(req,res){
    if(checked.length)return json(res,200,{suggestions:checked});
   }
   const instructions=(await readFile(join(projectDir,'lib','vocabulary-suggestion-prompt.txt'),'utf8')).replaceAll('{TARGET_LANGUAGE}',course.englishName);
-  const response=await trackedFetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(17000),headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-6-luna',reasoning:{effort:'none'},instructions,input:JSON.stringify(input),max_output_tokens:650,store:false,text:{format:vocabularySuggestionFormat}})});
+  const response=await trackedFetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(17000),headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-6-luna',reasoning:{effort:'none'},instructions,input:JSON.stringify(avoid.length?{...input,avoid}:input),max_output_tokens:650,store:false,text:{format:vocabularySuggestionFormat}})});
   if(!response.ok)return json(res,response.status===429?429:502,{error:response.status===429?'Zu viele Anfragen oder das KI-Kontingent ist ausgeschöpft. Bitte später erneut versuchen.':'Der KI-Satzvorschlag ist gerade nicht verfügbar. Bitte erneut versuchen.'});
   const result=await response.json();
   const text=result.output_text||(result.output||[]).flatMap(item=>item.content||[]).filter(item=>item.type==='output_text').map(item=>item.text).join('');
   let suggestions;
   try{suggestions=cleanVocabularySuggestions(JSON.parse(text),input.word);}catch{return json(res,422,{error:'Kein passender kurzer Satz gefunden. Prüfe das Wort oder ergänze einen Kontext.'});}
+  suggestions=suggestions.filter(item=>!avoid.some(old=>sentenceText(old)===sentenceText(item.back)));
+  if(!suggestions.length)return json(res,422,{error:'Gerade kein anderer Satz gefunden. Bitte versuche es noch einmal.'});
   suggestions=await reviewTranslations(suggestions,course,input);
   if(!suggestions.length)return json(res,422,{error:'Kein Satz mit bestätigter Übersetzung gefunden. Bitte erneut versuchen.'});
   return json(res,200,{suggestions});
