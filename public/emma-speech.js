@@ -17,7 +17,7 @@ async function saveWordAudio({cache,request},blob){
  try{
   await cache.put(request,new Response(blob));
   const items=await cache.keys();
-  await Promise.all(items.slice(0,Math.max(0,items.length-200)).map(item=>cache.delete(item)));
+  await Promise.all(items.slice(0,Math.max(0,items.length-500)).map(item=>cache.delete(item)));
  }catch{/* Device storage is optional. */}
 }
 export function createEmmaSpeech({getVoice=()=> 'marin',fetcher=(...args)=>authenticatedFetch(...args),makeAudio=url=>new Audio(url),urls=URL,cacheLimit=40}={}){

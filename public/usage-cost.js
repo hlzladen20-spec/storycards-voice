@@ -6,12 +6,14 @@ import {authenticatedFetch} from './authenticated-fetch.js';
 export const PRICES={
  'gpt-6-luna':{textIn:.10,cachedIn:.01,textOut:.50},
  'gpt-realtime-2.1':{textIn:4,audioIn:32,cachedIn:.40,textOut:24,audioOut:64},
+ 'gpt-realtime-2.1-mini':{textIn:.60,audioIn:10,cachedIn:.06,cachedAudioIn:.30,textOut:2.40,audioOut:20},
  'gpt-audio-1.5':{textIn:2.50,audioIn:32,textOut:10,audioOut:64},
  'gpt-transcribe':{minute:.0045}
 };
 const number=value=>Number.isFinite(Number(value))&&Number(value)>0?Number(value):0;
-// OpenAI may answer with a dated model name such as "gpt-6-luna-2026-11-01".
-const priceFor=model=>Object.entries(PRICES).find(([name])=>model===name||String(model).startsWith(name+'-'))?.[1];
+// OpenAI may answer with a dated model name such as "gpt-6-luna-2026-11-01". The longest name wins,
+// so that the "mini" model is not billed like its big sister.
+const priceFor=model=>Object.entries(PRICES).filter(([name])=>model===name||String(model).startsWith(name+'-')).sort((a,b)=>b[0].length-a[0].length)[0]?.[1];
 
 // Cost of one report row in dollars, or null when it was used but cannot be priced.
 export function rowCost(row){
@@ -22,7 +24,8 @@ export function rowCost(row){
  const cached=price.cachedIn===undefined?0:Math.min(input,number(row.cached_tokens));
  // The report does not say which part of the cached input was audio, so it is split evenly.
  const fresh=input?(input-cached)/input:0;
- const millions=((input-audioIn)*price.textIn+audioIn*(price.audioIn??price.textIn))*fresh+cached*(price.cachedIn??0)
+ const audioShare=input?audioIn/input:0,cachedPrice=(1-audioShare)*(price.cachedIn??0)+audioShare*(price.cachedAudioIn??price.cachedIn??0);
+ const millions=((input-audioIn)*price.textIn+audioIn*(price.audioIn??price.textIn))*fresh+cached*cachedPrice
   +(output-audioOut)*price.textOut+audioOut*(price.audioOut??price.textOut);
  return millions/1e6;
 }
@@ -40,6 +43,16 @@ export function costSummary(rows,today){
 export function dollars(usd){
  if(usd>0&&usd<.01)return 'unter 0,01 $';
  return 'ca. '+usd.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';
+}
+
+// Lets the owner compare the cheaper voice model with the standard one, on their own account.
+export function mountEconomySwitch(area,{checked,onChange}){
+ const host=area?.querySelector('.profile-group-content');if(!host)return;
+ const label=document.createElement('label');label.className='economy-switch';
+ label.innerHTML='<input type="checkbox"><span><strong>Günstiges Gesprächsmodell</strong><small>Der Ton kostet rund zwei Drittel weniger. Emma versteht dich damit vielleicht etwas schlechter. Gilt ab dem nächsten Gespräch.</small></span>';
+ const input=label.querySelector('input');input.checked=Boolean(checked);input.onchange=()=>onChange(input.checked);
+ host.prepend(label);
+ return input;
 }
 
 // Only the owner pays the AI bill, so only an administrator sees this on the home screen.

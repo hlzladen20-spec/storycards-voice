@@ -35,10 +35,12 @@ async function body(req) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-export function sessionConfig(course=resolveCourse(),voice=resolveVoice()) {
+// The cheaper voice model can be tried from the admin area; the standard model stays the default.
+export const VOICE_MODELS={standard:'gpt-realtime-2.1',economy:'gpt-realtime-2.1-mini'};
+export function sessionConfig(course=resolveCourse(),voice=resolveVoice(),model=VOICE_MODELS.standard) {
   return {
     type: "realtime",
-    model: "gpt-realtime-2.1",
+    model,
     audio: {
       output: { voice: resolveVoice(voice) },
       input: { transcription: { model: "gpt-transcribe", languages: [course.target] },turn_detection:conversationTurnDetection() }
@@ -56,10 +58,11 @@ async function startRealtimeSession(req, res) {
 
   const form = new FormData();
   form.set("sdp", sdp);
-  form.set("session", JSON.stringify(sessionConfig(course,voice)));
+  const model=new URL(req.url,'http://localhost').searchParams.get('economy')==='1'?VOICE_MODELS.economy:VOICE_MODELS.standard;
+  form.set("session", JSON.stringify(sessionConfig(course,voice,model)));
   const {accounts,user,monitor}=apiContext.getStore();
   if(monitor.activeCount(user.id)>=2)return json(res,429,{error:'Bitte beende zuerst dein anderes Gespräch.'});
-  const usageRow=await accounts.begin(user,'conversation','gpt-realtime-2.1','session');
+  const usageRow=await accounts.begin(user,'conversation',model,'session');
   let upstream;
   try {
   upstream = await fetch("https://api.openai.com/v1/realtime/calls", {
@@ -69,7 +72,7 @@ async function startRealtimeSession(req, res) {
   });
   }catch(error){await accounts.finish(usageRow,{status:'incomplete'});throw error;}
   const answer = await upstream.text();
-  if (!upstream.ok) {await accounts.finish(usageRow,{status:'provider_error'});return json(res,upstream.status,{error:'Das Gespräch konnte nicht gestartet werden.'});}
+  if (!upstream.ok) {await accounts.finish(usageRow,{status:'provider_error'});return json(res,upstream.status,{error:model===VOICE_MODELS.economy?'Mit dem günstigen Modell ließ sich kein Gespräch starten. Bitte unter Profil → Administration ausschalten und noch einmal versuchen.':'Das Gespräch konnte nicht gestartet werden.'});}
   const callId=upstream.headers.get('location')?.split('/').pop();
   try{await monitor.attach({callId,user,row:usageRow,feature:'conversation'});}catch(error){await accounts.finish(usageRow,{status:'incomplete'});throw error;}
   res.writeHead(200, { "Content-Type": "application/sdp", "Cache-Control": "no-store" });

@@ -84,9 +84,10 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   coursePicker?.refresh();
  }
  function line(text,tag='p'){const node=document.createElement(tag);node.textContent=text;return node;}
- function speechOptions(word){return {language:course.target,cacheOnDevice:word?.id?.startsWith('course:')===true};}
+ // Every clip stays on the phone, so a card that comes round again is not paid for again.
+ function speechOptions(){return {language:course.target,cacheOnDevice:true};}
  function say(text,word){
-  void speech?.speak(text,{...speechOptions(word),onStatus:value=>{$('.vocab-audio-status').textContent=value;}});
+  void speech?.speak(text,{...speechOptions(),onStatus:value=>{$('.vocab-audio-status').textContent=value;}});
   if(word&&word.id===state.lesson?.queue[0]?.id)prepareSpeech();
  }
  // A single word whose sentence is still being written is prepared once that sentence is there, not twice.
@@ -100,8 +101,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    const word=probe.words.find(item=>item.id===probe.lesson.queue[0].id);
    if(word){
     const view=vocabularyQuestion(probe,word,true,course),current=position===0;
-    if(!current&&view.listening)clips.push({text:view.spokenText,...speechOptions(word)});
-    if(!(current&&answerCard)&&(current||!awaitsSample(word)))clips.push({text:revealSpeech(view,word),...speechOptions(word)});
+    if(!current&&view.listening)clips.push({text:view.spokenText,...speechOptions()});
+    if(!(current&&answerCard)&&(current||!awaitsSample(word)))clips.push({text:revealSpeech(view,word),...speechOptions()});
    }
    probe={...probe,lesson:{...probe.lesson,queue:probe.lesson.queue.slice(1)}};
   }

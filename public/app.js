@@ -6,7 +6,7 @@ import { initCloudAccount } from "/cloud-account.js";
 import {requireAccount} from '/account-gate.js';
 import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
-import {mountHomeCost} from '/usage-cost.js';
+import {mountHomeCost,mountEconomySwitch} from '/usage-cost.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
 import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
 import {dailyLearningGoals,withFinishedStory,withRepeatedSentence,storyGoal,storyHint} from '/daily-learning-goals.js';
@@ -472,7 +472,7 @@ function coachInstructions() {
 function setMicState(text, listening = false) { $("micStateText").textContent = coachUi(text); $("micState").classList.toggle("listening", listening); }
 function sendCoachInstructions() {
  if(dataChannel?.readyState!=="open")return;
- const instructions=englishCheck?coachUi(englishCheckInstructions)+coachIdentity(selectedCoachVoice()):coachInstructions()+conversationModeInstructions($("conversationMode").value,learningProfile.travelSituation)+" Keep every spoken turn very brief: one short reaction and at most one simple question, about 10 to 25 words total. Then let the learner speak. Avoid repeated praise and unsolicited examples. Give a longer explanation only if explicitly asked.";
+ const instructions=englishCheck?coachUi(englishCheckInstructions)+coachIdentity(selectedCoachVoice()):coachInstructions()+conversationModeInstructions($("conversationMode").value,learningProfile.travelSituation)+" Keep every spoken turn very brief: one short reaction and at most one simple question, about 8 to 18 words total. Then let the learner speak. Avoid repeated praise and unsolicited examples. Give a longer explanation only if explicitly asked.";
  dataChannel.send(JSON.stringify({type:"session.update",session:{type:"realtime",instructions,tools:englishCheck?[checkCompletionTool]:[],tool_choice:'auto'}}));
  return instructions;
 }
@@ -627,7 +627,8 @@ async function startSession() {
     dataChannel.onopen = ()=>{if(dataChannel!==sessionChannel)return;const instructions=sendCoachInstructions();speechBookends.waitForConfiguration(instructions);};
     const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
     const voice=EMMA_VOICES.includes(learningProfile.emmaVoice)?learningProfile.emmaVoice:'marin';
-    const response = await fetch(`/api/realtime/session?language=${activeCourse.target}&voice=${voice}`, { method:"POST", signal:AbortSignal.timeout(30000), headers:{"Content-Type":"application/sdp"}, body: offer.sdp });
+    const economy=learningProfile.economyVoice?'&economy=1':'';
+    const response = await fetch(`/api/realtime/session?language=${activeCourse.target}&voice=${voice}${economy}`, { method:"POST", signal:AbortSignal.timeout(30000), headers:{"Content-Type":"application/sdp"}, body: offer.sdp });
     if (!response.ok) { const data = await response.json(); throw new Error(typeof data.error === "string" ? data.error : (data.error?.message || data.detail || "Verbindung fehlgeschlagen")); }
     await pc.setRemoteDescription({ type:"answer", sdp:await response.text() });
     connectedCoachVoice=voice;
@@ -953,7 +954,8 @@ $("conversationCardsButton").addEventListener("click", () => { if (stream?.getAu
 $("subtitleButton").addEventListener("click", () => { const visible = $("subtitleButton").getAttribute("aria-pressed") !== "true"; $("subtitleButton").setAttribute("aria-pressed", String(visible)); $("practice").classList.toggle("subtitles-off", !visible); messages.setAttribute("aria-hidden", String(!visible)); $("subtitleButton").setAttribute("aria-label", visible?"Untertitel ausschalten":"Untertitel einschalten"); emmaPortrait.refresh(); });
 startButton.addEventListener("click", startSession); pauseButton.addEventListener("click", togglePause); finishButton.addEventListener("click", finishSession); $("conversationBackButton").addEventListener("click", () => { if (stream && !isPaused) togglePause(); showHome(); }); $("keyboardButton").addEventListener("click", () => { status.textContent = "Sprich einfach weiter – die Tastatur kommt als Nächstes."; }); $("summaryBackButton").addEventListener("click", showHome); $("summaryCloseButton").addEventListener("click", showHome); $("statisticsBackButton").addEventListener("click", showHome); $("profileBackButton").addEventListener("click", showHome); $("continueButton").addEventListener("click", () => { showPractice(); startSession(); }); $("homeNavButton").addEventListener("click", showHome); $("cardsNavButton").addEventListener("click", () => showCardChoice()); $("progressNavButton").addEventListener("click", showStatistics); $("profileNavButton").addEventListener("click", showProfile); $("statisticsHomeButton").addEventListener("click", showHome); $("statisticsCardsButton").addEventListener("click", () => showCardChoice()); $("statisticsProfileButton").addEventListener("click", showProfile); $("cardsHomeButton").addEventListener("click", showHome); $("cardsProgressButton").addEventListener("click", showStatistics); $("cardsProfileButton").addEventListener("click", showProfile); $("profileHomeButton").addEventListener("click", showHome); $("profileCardsButton").addEventListener("click", () => showCardChoice()); $("profileProgressButton").addEventListener("click", showStatistics); $("toCardsButton").addEventListener("click", () => showCardChoice()); $("recordAnswerButton").addEventListener("click", recordAnswer); $("revealButton").addEventListener("click", revealAnswer); $("listenButton").addEventListener("click", speakAnswer); $("backToPractice").addEventListener("click", showPractice); updateDue(); updateFocusHint(); emmaPortrait.refresh();
 account.mount($("profile"), () => hasActiveConversation() || startButton.disabled || finishingSession || (transcript.length>0 && !sessionWasEvaluated) || reviewRecorder?.state === "recording" || answerStarting || $("recordAnswerButton").disabled || ['practice','cards','vocabulary','story'].some(id=>$(id)&&!$(id).classList.contains('hidden')));
-mountAdminUsage($("profile"),accountIdentity);
+const adminArea=mountAdminUsage($("profile"),accountIdentity);
+mountEconomySwitch(adminArea?.area,{checked:learningProfile.economyVoice===true,onChange:economyVoice=>{const next={...learningProfile,economyVoice};learningStorage.save('profile',next);learningProfile=next;}});
 mountHomeCost($("home"),accountIdentity);
 const conversationSummary=setupConversationSummary({course:activeCourse,onCelebrate:playLessonFanfare});
 learningStrategy=setupLearningStrategy(activeCourse);
