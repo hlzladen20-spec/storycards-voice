@@ -10,7 +10,7 @@ import {removeVocabulary} from './vocabulary.js';
 import {vocabularySessionSeconds} from './vocabulary.js';
 import {isVocabularyAssessment,personalVocabularyRound,vocabularyCandidates,vocabularyRoundProgress,vocabularyDailyProgress,vocabularyRecallTarget} from './vocabulary.js';
 import {reviewIntervalLabel} from '../lib/review-scheduler.js';
-import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion,isSingleWord} from './vocabulary-directions.js';
+import {vocabularyMode,setVocabularyMode,prepareVocabularyQuestion,vocabularyQuestion,isSingleWord,revealSpeech} from './vocabulary-directions.js';
 import {dailyAmount} from './quick-learning.js';
 import {activateVocabularyCollection,collectionLabel} from './vocabulary-collections.js';
 import {setupVocabularyCoursePicker} from './vocabulary-course-picker.js';
@@ -87,12 +87,25 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
  function speechOptions(word){return {language:course.target,cacheOnDevice:word?.id?.startsWith('course:')===true};}
  function say(text,word){
   void speech?.speak(text,{...speechOptions(word),onStatus:value=>{$('.vocab-audio-status').textContent=value;}});
-  if(!word||panel.classList.contains('hidden')||document.hidden||word.id!==state.lesson?.queue[0]?.id)return;
-  const upcoming=state.lesson.queue.slice(1,4).flatMap(({id})=>{
-   const next=state.words.find(item=>item.id===id);
-   return next?[{text:displayAnswer(next),...speechOptions(next)}]:[];
-  });
-  speech?.prepare(upcoming);
+  if(word&&word.id===state.lesson?.queue[0]?.id)prepareSpeech();
+ }
+ // A single word whose sentence is still being written is prepared once that sentence is there, not twice.
+ function awaitsSample(word){return !word.sample&&isSingleWord(word)&&!sampleSkipped.has(word.id)&&sampleFailures<2&&!word.conversationExamplePending&&!word.conversationSentenceMissing&&!word.assessmentSentencePending&&!word.assessmentSentenceId;}
+ // Load Emma's next clips ahead, so that revealing an answer plays without waiting.
+ function prepareSpeech(){
+  if(panel.classList.contains('hidden')||document.hidden||!state.lesson||state.lesson.closed)return;
+  const clips=[];let probe=state;
+  for(let position=0;position<3&&probe.lesson.queue.length;position++){
+   probe=prepareVocabularyQuestion(probe);
+   const word=probe.words.find(item=>item.id===probe.lesson.queue[0].id);
+   if(word){
+    const view=vocabularyQuestion(probe,word,true,course),current=position===0;
+    if(!current&&view.listening)clips.push({text:view.spokenText,...speechOptions(word)});
+    if(!(current&&answerCard)&&(current||!awaitsSample(word)))clips.push({text:revealSpeech(view,word),...speechOptions(word)});
+   }
+   probe={...probe,lesson:{...probe.lesson,queue:probe.lesson.queue.slice(1)}};
+  }
+  speech?.prepare(clips);
  }
  const cancelPreparedSpeech=()=>speech?.cancelPreparation();
  function wordView(word,answer=false){
@@ -100,7 +113,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   const view=vocabularyQuestion(state,word,answer,course),label=line(view.label,'small');label.className='vocab-direction';
   const question=line(view.question,'h3');question.lang=view.questionLanguage;box.append(label,question);
   if(view.answer){const solution=line(view.answer);solution.className='vocab-solution';solution.lang=view.answerLanguage;box.append(solution);}
-  if(view.canListen){const audio=line('Mit '+coach()+' anhören','button');audio.type='button';audio.className='ghost vocab-listen';audio.setAttribute('aria-label',course.name+(word.courseId?'es Wort':'en Satz')+' mit '+coach()+' anhören');audio.onclick=()=>say(view.spokenText,word);box.append(audio);}
+  if(view.canListen){const audio=line('Mit '+coach()+' anhören','button');audio.type='button';audio.className='ghost vocab-listen';audio.setAttribute('aria-label',course.name+(word.courseId?'es Wort':'en Satz')+' mit '+coach()+' anhören');audio.onclick=()=>say(view.answer?revealSpeech(view,word):view.spokenText,word);box.append(audio);}
   if(view.answer){sentenceNotes(box,word,view);if(canChangeSentence(word))anotherSentenceButton(box,word);}
   if(view.listening&&!answer&&spokenId!==word.id){spokenId=word.id;say(view.spokenText,word);}
  }
@@ -154,6 +167,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
    state={...current,words:current.words.map(word=>word.id===next.id?{...word,sample:{front,back,meaning}}:word)};
    storage.save('vocabulary',state);sampleFailures=0;
    if(answerCard?.id===next.id){answerCard=state.words.find(word=>word.id===next.id);if(answerCard)wordView(answerCard,true);}
+   prepareSpeech();
   }catch(error){if(error.name!=='AbortError'){sampleSkipped.add(next.id);sampleFailures++;}}
   finally{sampleController=null;}
   void prepareSamples();
@@ -272,6 +286,7 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   }
   const retryHint=word.courseId?'Wiederholung · einmal richtig reicht':`Wiederholung · ${word.cleanStreak||0} von ${vocabularyRecallTarget(word)} fehlerfrei`;
   $('.vocab-status').textContent=[vocabularyNeedsRepeat(word)?retryHint:'',targetShortfall()].filter(Boolean).join(' · ');
+  prepareSpeech();
   void prepareSamples();
  }
  function tick(){
@@ -287,6 +302,8 @@ export function setupVocabularyTrainer({storage,onOpen,onPractice=()=>{},onChang
   tick();if(state.lesson?.closed || answerCard)return;
   const word=state.words.find(w=>w.id===state.lesson.queue[0]?.id);if(!word)return;
   answerCard=word;render();
+  // Emma reads the solution right away. This runs inside the tap, so phones allow the sound.
+  say(revealSpeech(vocabularyQuestion(state,word,true,course),word),word);
  }
  async function processPendingSentences({retryId,reconnected=false}={}){
   clearTimeout(sentenceTimer);

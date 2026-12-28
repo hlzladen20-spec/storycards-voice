@@ -1,5 +1,6 @@
 /* Hören & Nachsprechen */
 .app .home-story{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;margin:0 0 13px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);text-align:left;box-shadow:none}
+.app .home-story.is-complete{background:#f0f4ed;border-color:#e0e7dc;box-shadow:none;color:#4b6558}
 .home-story-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--sage);color:var(--petrol)}
 .home-story strong{display:block;font-size:.98rem}.home-story small{display:block;margin-top:2px;color:#5d7268;font-weight:500;line-height:1.35}
 

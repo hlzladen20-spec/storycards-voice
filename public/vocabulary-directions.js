@@ -24,6 +24,13 @@ export function prepareVocabularyQuestion(state){
  const sentence=personal&&word.lastRating==='yes'&&Boolean(word.sample)&&isSingleWord(word);
  return {...state,directionCursor:(cursor+(mode==='mixed'&&!remembered?1:0))%2,lesson:{...state.lesson,queue:[{...item,direction,...(sentence?{sentence:true}:{})},...state.lesson.queue.slice(1)]}};
 }
+// What Emma says once the solution is open: the answer, plus the example sentence of a single word.
+export function revealSpeech(view,word){
+ if(view.sentence||!view.single||!word.sample)return view.spokenText;
+ const lead=/[.!?…]["“”'’]?\s*$/.test(view.spokenText)?view.spokenText:view.spokenText+'.';
+ const both=lead+' '+word.sample.back;
+ return both.length<=240?both:view.spokenText; // the speech route reads at most 240 characters
+}
 export function vocabularyQuestion(state,word,revealed=false,course={target:'en',name:'Englisch'}){
  const direction=state.lesson?.queue?.[0]?.direction||'de-target',listening=vocabularyMode(state)==='listening'&&direction==='target-de';
  const sample=state.lesson?.queue?.[0]?.sentence?word.sample:null;

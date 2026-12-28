@@ -6,9 +6,10 @@ import { initCloudAccount } from "/cloud-account.js";
 import {requireAccount} from '/account-gate.js';
 import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
+import {mountHomeCost} from '/usage-cost.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
 import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
-import {dailyLearningGoals,withFinishedStory,withRepeatedSentence} from '/daily-learning-goals.js';
+import {dailyLearningGoals,withFinishedStory,withRepeatedSentence,storyGoal,storyHint} from '/daily-learning-goals.js';
 import {setupStreakRewardsUI} from "/streak-rewards-ui.js";
 import { speakingGoal, remainingSpeakingSeconds, addSpeakingSeconds, approveAnotherSpeakingLesson } from "/speaking-goal.js";
 import { setupVocabularyTrainer } from "/vocabulary-trainer.js";
@@ -29,7 +30,7 @@ import {redeemQuickDay} from '/streak-rewards.js';
 import {setupBackNavigation} from '/back-navigation.js';
 import {resolveLearningPlan,nextPlanConfiguration} from '/learning-plan.js';
 import {initialVocabulary,knownWords,difficultVocabulary,vocabularyTotalMs} from '/vocabulary.js';
-import {countsAsLearning,startingSeconds,timeLabel} from '/learning-time.js';
+import {countsAsLearning,startingSeconds,timeLabel,secondsToday} from '/learning-time.js';
 import {setupCardLibrary} from '/card-library.js';
 import {englishCheckInstructions as baseCheckInstructions,adaptiveCheckInstructions,englishCheckBudget,extendEnglishCheckBudget,ENGLISH_CHECK_SECONDS} from '/english-check.js';
 import {checkAssessment} from '/check-assessment.js';
@@ -407,7 +408,15 @@ function archiveRemovedReviews(items,kind){
  if(next!==learningStats){learningStorage.save('stats',next);learningStats=next;}
 }
 function saveStats() { learningStorage.save("stats", learningStats); updateHomeProgress(); }
+// The trainer ticks off listening and repeating once today's part is done, like the vocabulary trainer.
+function showStoryMark(){
+ const entry=$('storyEntryButton'),goal=storyGoal(learningStats);
+ entry.classList[goal.done?'add':'remove']('is-complete');
+ entry.querySelector('strong').textContent=goal.done?'Hören & Nachsprechen ✓':'Hören & Nachsprechen';
+ entry.querySelector('small').textContent=storyHint(goal);
+}
 function refreshHomeLearning(){
+ showStoryMark();
  const view=todayLearningOverview({stats:learningStats,minutes:dailySpeakingMinutes,vocabulary:learningStorage.load('vocabulary',{}),lesson:dailyLesson(),sentencePractice:APP_FEATURES.sentencePractice,coach:currentCoachName()});
  renderHomeLearning(document.querySelector('.home-card'),view);
 }
@@ -415,8 +424,8 @@ function totalSeconds(){
  return Number.isFinite(learningStats.appSeconds)?learningStats.appSeconds:startingSeconds(learningStats,vocabularyTotalMs(learningStorage.load('vocabulary',{words:[]})));
 }
 function showTotalTime(){
- const text=timeLabel(totalSeconds());
- for(const id of ['homeMinutes','statTotalTime']){const node=$(id);if(node&&node.textContent!==text)node.textContent=text;}
+ const total=timeLabel(totalSeconds()),today=timeLabel(learningStats.appDay?secondsToday(learningStats,calendarDayKey()):0);
+ for(const [id,text] of [['homeToday',today],['homeMinutes','gesamt '+total.replaceAll(' ','\u00a0')],['statTotalTime',total]]){const node=$(id);if(node&&node.textContent!==text)node.textContent=text;}
 }
 function updateHomeProgress() {
  refreshHomeLearning();
@@ -945,6 +954,7 @@ $("subtitleButton").addEventListener("click", () => { const visible = $("subtitl
 startButton.addEventListener("click", startSession); pauseButton.addEventListener("click", togglePause); finishButton.addEventListener("click", finishSession); $("conversationBackButton").addEventListener("click", () => { if (stream && !isPaused) togglePause(); showHome(); }); $("keyboardButton").addEventListener("click", () => { status.textContent = "Sprich einfach weiter – die Tastatur kommt als Nächstes."; }); $("summaryBackButton").addEventListener("click", showHome); $("summaryCloseButton").addEventListener("click", showHome); $("statisticsBackButton").addEventListener("click", showHome); $("profileBackButton").addEventListener("click", showHome); $("continueButton").addEventListener("click", () => { showPractice(); startSession(); }); $("homeNavButton").addEventListener("click", showHome); $("cardsNavButton").addEventListener("click", () => showCardChoice()); $("progressNavButton").addEventListener("click", showStatistics); $("profileNavButton").addEventListener("click", showProfile); $("statisticsHomeButton").addEventListener("click", showHome); $("statisticsCardsButton").addEventListener("click", () => showCardChoice()); $("statisticsProfileButton").addEventListener("click", showProfile); $("cardsHomeButton").addEventListener("click", showHome); $("cardsProgressButton").addEventListener("click", showStatistics); $("cardsProfileButton").addEventListener("click", showProfile); $("profileHomeButton").addEventListener("click", showHome); $("profileCardsButton").addEventListener("click", () => showCardChoice()); $("profileProgressButton").addEventListener("click", showStatistics); $("toCardsButton").addEventListener("click", () => showCardChoice()); $("recordAnswerButton").addEventListener("click", recordAnswer); $("revealButton").addEventListener("click", revealAnswer); $("listenButton").addEventListener("click", speakAnswer); $("backToPractice").addEventListener("click", showPractice); updateDue(); updateFocusHint(); emmaPortrait.refresh();
 account.mount($("profile"), () => hasActiveConversation() || startButton.disabled || finishingSession || (transcript.length>0 && !sessionWasEvaluated) || reviewRecorder?.state === "recording" || answerStarting || $("recordAnswerButton").disabled || ['practice','cards','vocabulary','story'].some(id=>$(id)&&!$(id).classList.contains('hidden')));
 mountAdminUsage($("profile"),accountIdentity);
+mountHomeCost($("home"),accountIdentity);
 const conversationSummary=setupConversationSummary({course:activeCourse,onCelebrate:playLessonFanfare});
 learningStrategy=setupLearningStrategy(activeCourse);
 setupVoiceSettings({profile:$('profile'),isBusy:()=>reconnecting||finishingSession||Boolean(startButton.disabled&&!sessionBudgetDate),getVoice:selectedCoachVoice,getChangeHint:()=>coachVoicePending()?'Beim Fortsetzen übernimmt dein laufendes Gespräch diese Stimme.':'Der Vokabeltrainer nutzt die Auswahl sofort; sie gilt auch ab dem nächsten Gespräch.',onChange:voice=>{const next={...learningProfile,emmaVoice:voice};learningStorage.save('profile',next);learningProfile=next;}});
@@ -953,6 +963,7 @@ setupWordTranslation({messages,language:activeCourse.target,wordStatus:vocabular
 setupStory({entry:$('storyEntryButton'),course:activeCourse,getVoice:selectedCoachVoice,getCoachName:currentCoachName,getProfile:()=>learningProfile,saveProfile:next=>{learningStorage.save('profile',next);learningProfile=next;},getVocabulary:()=>learningStorage.load('vocabulary',{}),onPractice:recordPracticeDay,onComplete:()=>{learningStats=withFinishedStory(learningStats);saveStats();updateHomeProgress();},onRepeat:()=>{learningStats=withRepeatedSentence(learningStats);saveStats();updateHomeProgress();},
  onOpen:()=>{cardSpeech.stop();if(hasActiveConversation()&&!isPaused&&!timeExpired)togglePause();},
  words:{language:activeCourse.target,wordStatus:vocabularyTrainer.conversationWordStatus,queueWord:vocabularyTrainer.queueConversationWord,removeWord:vocabularyTrainer.removeConversationWord}});
+document.addEventListener('storycards-card-choice-opened',showStoryMark);
 vocabularyMark=setupVocabularyMark({storage:learningStorage,getCard:()=>queue[0],onChange:updateHomeProgress});
 vocabularyMark.refresh();
 sentenceDeletion=setupSentenceCardDeletion({toolbar:vocabularyMark.toolbar,getCard:()=>queue[0],isBusy:()=>answerStarting||reviewRecorder?.state==='recording'||$('recordAnswerButton').disabled||repairingCards,onDelete:card=>{replaceSentenceCards(cards.filter(item=>item.id!==card.id));renderCard();}});
@@ -1014,6 +1025,7 @@ setInterval(()=>{
  const story=$('story');
  if(!countsAsLearning({visible:document.visibilityState==='visible',idleMs:now-lastActivity,talking:hasActiveConversation()&&!isPaused&&!timeExpired,listening:Boolean(story&&!story.classList.contains('hidden'))}))return;
  learningStats.appSeconds=totalSeconds()+passed;
+ const day=calendarDayKey();learningStats.appDay={day,seconds:secondsToday(learningStats,day)+passed};
  unsavedSeconds+=passed;
  if(unsavedSeconds>=30){unsavedSeconds=0;learningStorage.save('stats',learningStats);}
  showTotalTime();
