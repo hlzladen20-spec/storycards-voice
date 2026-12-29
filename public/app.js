@@ -6,7 +6,7 @@ import { initCloudAccount } from "/cloud-account.js";
 import {requireAccount} from '/account-gate.js';
 import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
-import {mountHomeCost,mountEconomySwitch} from '/usage-cost.js';
+import {mountHomeCost,mountEconomySwitch,mountCostChart} from '/usage-cost.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
 import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
 import {dailyLearningGoals,withFinishedStory,withRepeatedSentence,storyGoal,storyHint} from '/daily-learning-goals.js';
@@ -956,6 +956,7 @@ startButton.addEventListener("click", startSession); pauseButton.addEventListene
 account.mount($("profile"), () => hasActiveConversation() || startButton.disabled || finishingSession || (transcript.length>0 && !sessionWasEvaluated) || reviewRecorder?.state === "recording" || answerStarting || $("recordAnswerButton").disabled || ['practice','cards','vocabulary','story'].some(id=>$(id)&&!$(id).classList.contains('hidden')));
 const adminArea=mountAdminUsage($("profile"),accountIdentity);
 mountEconomySwitch(adminArea?.area,{checked:learningProfile.economyVoice===true,onChange:economyVoice=>{const next={...learningProfile,economyVoice};learningStorage.save('profile',next);learningProfile=next;}});
+mountCostChart(adminArea?.area);
 mountHomeCost($("home"),accountIdentity);
 const conversationSummary=setupConversationSummary({course:activeCourse,onCelebrate:playLessonFanfare});
 learningStrategy=setupLearningStrategy(activeCourse);
