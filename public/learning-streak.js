@@ -29,6 +29,27 @@ export function addPracticeDay(stats, now = new Date()) {
   return {...stats, practiceDays:[...new Set([...validDays(stats.practiceDays),calendarDayKey(now)].filter(Boolean))].sort()};
 }
 
+// The vocabulary trainer dates every rating and every finished round.
+export function vocabularyReviews(vocabulary) {
+  const rounds = (Array.isArray(vocabulary?.history) ? vocabulary.history : []).filter(round => round?.reviews > 0);
+  return [...(Array.isArray(vocabulary?.words) ? vocabulary.words : []), ...rounds.map(round => ({lastReviewedAt:`${round.day}T12:00:00`}))];
+}
+
+// Learning days and points are only ever added. A window that was opened earlier must
+// not wipe what has been recorded since. Completes `next` in place.
+export function keepLearningDays(stored, next) {
+  const merge = (before, after) => [...new Set([...validDays(before), ...validDays(after)])].sort();
+  if (stored?.practiceDays?.length) next.practiceDays = merge(stored.practiceDays, next.practiceDays);
+  const before = stored?.streakRewards;
+  if (before) {
+    const rewards = {...next.streakRewards};
+    for (const key of ['earnedDays','bonusDays','protectedDays','declinedDays','quickDays']) if (before[key]?.length) rewards[key] = merge(before[key], rewards[key]);
+    for (const key of ['earnedValues','bonusValues']) if (before[key]) rewards[key] = {...before[key], ...rewards[key]};
+    next.streakRewards = rewards;
+  }
+  return next;
+}
+
 export function recoverPracticeDays(stats, cards, now = new Date()) {
   const today = calendarDayKey(now);
   const dates = new Set(validDays(stats.practiceDays));

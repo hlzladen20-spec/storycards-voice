@@ -1,6 +1,7 @@
 // Keep progress isolated per language pair. Legacy data belongs to German → English.
 import {LANGUAGE_COURSES} from './language-courses.js';
 export {LANGUAGE_COURSES} from './language-courses.js';
+import {keepLearningDays} from './learning-streak.js';
 const LEGACY_KEYS = Object.freeze({
   cards:'storycards',
   profile:'storycards-learning-profile',
@@ -28,7 +29,14 @@ export function createLearningStorage(storage, target = 'en', source = 'de') {
     }
     return raw === null ? structuredClone(fallback) : JSON.parse(raw);
   }
-  function save(name, value) { storage.setItem(key(name),JSON.stringify(value)); }
+  function save(name, value) {
+    if (name === 'stats') {
+      let stored = null;
+      try { stored = JSON.parse(storage.getItem(key(name))); } catch { /* Unreadable old data is replaced. */ }
+      keepLearningDays(stored, value);
+    }
+    storage.setItem(key(name),JSON.stringify(value));
+  }
   return Object.freeze({source,target,load,save});
 }
 

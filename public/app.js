@@ -8,7 +8,7 @@ import {authenticatedFetch as fetch} from '/authenticated-fetch.js';
 import {mountAdminUsage} from '/admin-usage.js';
 import {mountHomeCost,mountEconomySwitch,mountCostChart} from '/usage-cost.js';
 import { planDailyLesson, lessonQueue, retryAllowed, difficultCards } from "/lesson-planner.js";
-import { learningStreak, addPracticeDay, recoverPracticeDays, calendarDayKey } from "/learning-streak.js";
+import { learningStreak, addPracticeDay, recoverPracticeDays, vocabularyReviews, calendarDayKey } from "/learning-streak.js";
 import {dailyLearningGoals,withFinishedStory,withRepeatedSentence,storyGoal,storyHint} from '/daily-learning-goals.js';
 import {setupStreakRewardsUI} from "/streak-rewards-ui.js";
 import { speakingGoal, remainingSpeakingSeconds, addSpeakingSeconds, approveAnotherSpeakingLesson } from "/speaking-goal.js";
@@ -292,7 +292,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cardSpeech.
 window.addEventListener('pagehide',()=>cardSpeech.clear());
 let learningStats = learningStorage.load("stats", {conversations:0,minutes:0,practiceDays:[]});
 let streakRewardsUI=null,quickLearningUI=null;
-const recoveredStats = recoverPracticeDays(learningStats, cards);
+const recoveredStats = recoverPracticeDays(learningStats, [...cards, ...vocabularyReviews(learningStorage.load('vocabulary',{}))]);
 if (JSON.stringify(recoveredStats.practiceDays) !== JSON.stringify(learningStats.practiceDays)) {
   learningStats = recoveredStats;
   learningStorage.save("stats", learningStats);
